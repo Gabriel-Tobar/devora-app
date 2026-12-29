@@ -12,21 +12,17 @@ export default async function Vitrine({ searchParams }: PageProps<"/componentes"
   if ((await searchParams).tela === "carregamento") return <Carregamento />;
   return (
     <main className="vitrine">
-      <Logo />
+      <Logo largura={160} />
       <section>
         <Botao>Principal</Botao>
-        <Botao variante="escuro">Escuro</Botao>
+        <Botao variante="neutro">Neutro</Botao>
         <Botao variante="contorno">Contorno</Botao>
         <Botao variante="icone" aria-label="Voltar"><Icone nome="voltar" /></Botao>
         <Botao disabled>Desativado</Botao>
       </section>
       <section className="cartao cartao-laranja">
-        <Botao variante="escuro-no-laranja">Escuro no laranja</Botao>
+        <Botao variante="claro">Claro no laranja</Botao>
         <Barra valor={33} rotulo="Progresso no laranja" sobre="laranja" />
-      </section>
-      <section className="cartao cartao-preto">
-        <Botao>Principal</Botao>
-        <Botao variante="contorno-no-preto">Contorno no preto</Botao>
       </section>
       <Barra valor={0} rotulo="Vazia" />
       <Barra valor={33} rotulo="Progresso" />

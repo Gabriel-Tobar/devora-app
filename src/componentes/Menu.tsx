@@ -1,33 +1,47 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Avatar } from "./Avatar";
 import { Botao } from "./Botao";
 import { Icone, type NomeIcone } from "./Icones";
-import { FormaMordida } from "./Logo";
+import { Logo } from "./Logo";
+
+type Aba = { rota: string; nome: string; icone: NomeIcone; filhas?: string };
 
 // Quarta aba: trocar "Trechos" por "Ritmo" é mudar esta linha e a pasta da rota.
-const ABAS: { rota: string; nome: string; icone: NomeIcone }[] = [
+const ABAS: Aba[] = [
   { rota: "/", nome: "Hoje", icone: "hoje" },
-  { rota: "/estante", nome: "Estante", icone: "estante" },
+  { rota: "/estante", nome: "Estante", icone: "estante", filhas: "/livro" },
   { rota: "/adicionar", nome: "Adicionar", icone: "adicionar" },
   { rota: "/trechos", nome: "Trechos", icone: "trechos" },
   { rota: "/perfil", nome: "Perfil", icone: "perfil" },
 ];
 
-export function Menu() {
+/** Embaixo e só com ícones no celular e no tablet; aberta na lateral no laptop. */
+export function Menu({ nome, foto }: { nome: string; foto: string | null }) {
   const caminho = usePathname();
+  const dentro = (r: string) => caminho === r || caminho.startsWith(`${r}/`);
+  const ativa = (a: Aba) => (a.rota === "/" ? caminho === "/" : dentro(a.rota) || (a.filhas ? dentro(a.filhas) : false));
+
+  const item = (a: Aba, className = "") => (
+    <Botao key={a.rota} href={a.rota} variante="icone" className={className} aria-label={a.nome}
+      aria-current={ativa(a) ? "page" : undefined}>
+      <Icone nome={a.icone} />
+      <span className="menu-nome">{a.nome}</span>
+    </Botao>
+  );
+
   return (
     <nav className="menu" aria-label="Principal">
-      <span className="menu-logo"><FormaMordida largura={32} /></span>
-      {ABAS.map(({ rota, nome, icone }) => {
-        const ativa = rota === "/" ? caminho === "/" : caminho === rota || caminho.startsWith(`${rota}/`);
-        return (
-          <Botao key={rota} href={rota} variante="icone" aria-label={nome} title={nome}
-            aria-current={ativa ? "page" : undefined}>
-            <Icone nome={icone} />
-          </Botao>
-        );
-      })}
+      <Link href="/" className="menu-logo so-laptop" aria-label="Devora, ir para Hoje"><Logo largura={150} /></Link>
+      {ABAS.map((a) => item(a))}
+      <div className="menu-pe so-laptop">
+        {item({ rota: "/configuracoes", nome: "Configurações", icone: "configuracoes" })}
+        <Link href="/perfil" className="menu-conta">
+          <Avatar nome={nome} foto={foto} tamanho={40} /><span>{nome}</span>
+        </Link>
+      </div>
     </nav>
   );
 }

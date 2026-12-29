@@ -1,18 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { conta, entrar, foto, minhaConta } from "./apoio";
 
-type Letra = "A" | "B" | "C";
-const conta = (l: Letra) => ({ email: process.env[`E2E_EMAIL_${l}`]!, senha: process.env[`E2E_SENHA_${l}`]! });
-const foto = (page: Page, nome: string) =>
-  page.screenshot({ path: `capturas/${test.info().project.name}-${nome}.png`, animations: "disabled" });
-
-async function entrar(page: Page, l: Letra) {
-  await page.goto("/login");
-  await page.getByLabel("E-mail").fill(conta(l).email);
-  await page.getByLabel("Senha").fill(conta(l).senha);
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { name: "Qual vai ser o próximo?" })).toBeVisible();
-}
 
 test("sem login, toda tela leva ao login e o menu não aparece", async ({ page }) => {
   for (const rota of ["/", "/estante", "/adicionar", "/trechos", "/perfil", "/nova-senha"]) {
@@ -53,58 +41,74 @@ test("as duas contas entram e cada uma vê só o seu perfil", async ({ browser }
     const contexto = await browser.newContext();
     const page = await contexto.newPage();
     await entrar(page, l);
-    await page.getByRole("link", { name: "Perfil" }).click();
+    await page.getByRole("link", { name: "Perfil", exact: true }).click();
     await expect(page.getByLabel("E-mail")).toHaveValue(conta(l).email);
     expect(await page.content()).not.toContain(conta(outra).email);
     await contexto.close();
   }
 });
 
-test("menu: cinco círculos de 52 px que não encostam, ativo em laranja", async ({ page }) => {
+test("menu: círculos embaixo, aberto com nomes no laptop", async ({ page }) => {
   await entrar(page, "A");
   await page.evaluate(() => document.fonts.ready);
   await foto(page, "hoje");
   const nav = page.getByRole("navigation", { name: "Principal" });
   const caixas = [];
   for (const nome of ["Hoje", "Estante", "Adicionar", "Trechos", "Perfil"]) {
-    const link = nav.getByRole("link", { name: nome });
+    const link = nav.getByRole("link", { name: nome, exact: true });
     const c = (await link.boundingBox())!;
-    expect([Math.round(c.width), Math.round(c.height)]).toEqual([52, 52]);
+    expect(Math.round(c.height)).toBe(52);
+    if (test.info().project.name === "laptop") expect(await link.innerText()).toContain(nome);
+    else expect(Math.round(c.width)).toBe(52);
     caixas.push(c);
   }
   const vertical = test.info().project.name === "laptop";
   for (let i = 1; i < 5; i++) {
     const [p, q] = [caixas[i - 1], caixas[i]];
-    expect(vertical ? q.y - p.y - 52 : q.x - p.x - 52).toBeGreaterThanOrEqual(8);
+    expect(vertical ? q.y - p.y - 52 : q.x - p.x - 52).toBeGreaterThanOrEqual(vertical ? 4 : 8);
   }
   const { width, height } = page.viewportSize()!;
-  if (vertical) expect(caixas[0].x + 52).toBeLessThan(100);
+  if (vertical) expect(caixas[0].x + caixas[0].width).toBeLessThan(260);
   else {
     expect(caixas[0].y).toBeGreaterThan(height - 100);
     expect(caixas[0].x + caixas[4].x + 52).toBeCloseTo(width, -1);
   }
   for (const [nome, rota] of [["Estante", "/estante"], ["Adicionar", "/adicionar"], ["Trechos", "/trechos"], ["Perfil", "/perfil"]]) {
-    await nav.getByRole("link", { name: nome }).click();
+    await nav.getByRole("link", { name: nome, exact: true }).click();
     await expect(page).toHaveURL(rota);
     await expect(nav.locator('[aria-current="page"]')).toHaveAccessibleName(nome);
   }
-  await expect(page.getByLabel("Nome")).toBeVisible();
+  await expect(page.getByLabel("Nome", { exact: true })).toBeVisible();
   await foto(page, "perfil");
 });
 
 test("perfil salva o nome e sair encerra a sessão", async ({ page }) => {
   // Uma conta por tamanho de tela: os três rodam ao mesmo tempo e editam o perfil.
-  await entrar(page, ({ celular: "A", tablet: "B", laptop: "C" } as const)[test.info().project.name as "celular"]);
+  await entrar(page, minhaConta());
   await page.goto("/perfil");
   const nome = `Teste ${test.info().project.name}`;
-  await page.getByLabel("Nome").fill(nome);
-  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByLabel("Nome", { exact: true }).fill(nome);
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByText("Salvo.")).toBeVisible();
-  await expect(page.getByLabel("Nome")).toHaveValue(nome);
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue(nome);
   await page.getByRole("button", { name: "Sair da conta" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/perfil");
   await expect(page).toHaveURL(/\/login$/);
+});
+
+test("login: cartão no meio e a cor segue o mouse", async ({ page }) => {
+  await page.goto("/login");
+  const c = (await page.locator(".acesso-cartao").boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  expect(Math.abs(c.x + c.width / 2 - width / 2)).toBeLessThan(2);
+  expect(Math.abs(c.y + c.height / 2 - height / 2)).toBeLessThan(2);
+  if (test.info().project.name !== "laptop") return;
+  await expect(page.locator(".manchas")).toHaveAttribute("data-segue", "sim");
+  await page.mouse.move(250, 200);
+  const x = () => page.locator(".manchas span").first().evaluate((e) => { const r = e.getBoundingClientRect(); return r.x + r.width / 2; });
+  await expect.poll(x).toBeLessThan(260);
+  await foto(page, "login-mouse");
 });
 
 test("componentes: tamanhos, desativado e capa em duas camadas", async ({ page }) => {
@@ -123,15 +127,17 @@ test("componentes: tamanhos, desativado e capa em duas camadas", async ({ page }
   await foto(page, "carregamento");
 });
 
-test("botão enche de baixo para cima e respeita movimento reduzido", async ({ page }) => {
+test("botão enche com bolhas e respeita movimento reduzido", async ({ page }) => {
   test.skip(test.info().project.name !== "laptop", "passar o mouse só existe no laptop");
   await page.goto("/componentes");
   const botao = page.getByRole("button", { name: "Principal" }).first();
-  const altura = () => botao.evaluate((e) => new DOMMatrix(getComputedStyle(e, "::before").transform).m42);
-  expect(await altura()).toBeGreaterThan(48);
+  const altura = () => botao.evaluate((e) => parseFloat(getComputedStyle(e, "::before").getPropertyValue("--b1")));
+  expect(await altura()).toBe(0);
   await botao.hover();
-  await expect.poll(altura).toBeLessThan(0);
-  await expect(botao).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect.poll(altura, { intervals: [50] }).toBeGreaterThan(5);
+  await botao.screenshot({ path: "capturas/bolhas.png" });
+  await expect.poll(altura).toBe(60);
+  await expect(botao).toHaveCSS("color", "rgb(20, 20, 20)");
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await botao.evaluate((e) => parseFloat(getComputedStyle(e, "::before").transitionDuration))).toBeLessThan(0.001);
 });

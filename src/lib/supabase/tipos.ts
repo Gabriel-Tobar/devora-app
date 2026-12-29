@@ -9,8 +9,8 @@ type Base = { id: string; user_id: string; created_at: string };
 type Perfil = {
   id: string; created_at: string; nome: string; foto_path: string | null; preferencias_leitor: NonNullable<Json>;
 };
-type Pasta = Base & { nome: string };
-type Livro = Base & {
+export type Pasta = Base & { nome: string };
+export type Livro = Base & {
   folder_id: string | null; titulo: string; autor: string; genero: string; paginas: number | null;
   status: StatusLivro; pagina_atual: number; posicao: string | null; progresso: number; nota: number | null;
   etiquetas: string[]; capa_path: string | null; capa_modelo: string | null; arquivo_path: string | null;

@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 import { Carregamento } from "@/componentes/Carregamento";
 import { Menu } from "@/componentes/Menu";
-import { exigirConta } from "@/lib/supabase/servidor";
+import { buscarPerfil } from "@/lib/livros/dados";
 
 async function Protegido({ children }: { children: React.ReactNode }) {
-  await exigirConta();
+  const { nome, email, foto } = await buscarPerfil();
   return (
     <div className="app">
       <main className="conteudo">{children}</main>
-      <Menu />
+      <Menu nome={nome || email} foto={foto} />
     </div>
   );
 }

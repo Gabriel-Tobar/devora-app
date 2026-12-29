@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
 import { Botao } from "@/componentes/Botao";
-import { exigirConta } from "@/lib/supabase/servidor";
+import { Icone } from "@/componentes/Icones";
+import { buscarPerfil } from "@/lib/livros/dados";
 import { sair } from "./acoes";
 import { FormPerfil } from "./FormPerfil";
+import { FotoPerfil } from "./FotoPerfil";
 
 export const metadata: Metadata = { title: "Perfil" };
 
 export default async function PaginaPerfil() {
-  const { supabase, id, email } = await exigirConta();
-  const { data, error } = await supabase.from("profiles").select("nome").eq("id", id).single();
-  if (error) throw new Error("Não foi possível carregar o perfil.");
-
+  const { id, nome, email, foto } = await buscarPerfil();
   return (
-    <div className="pilha perfil">
-      <h1>Perfil</h1>
-      {/* A troca de foto entra na etapa 2, junto com o envio de imagens. */}
-      <span className="avatar" aria-hidden="true">{(data.nome || email).charAt(0).toUpperCase()}</span>
-      <FormPerfil nome={data.nome} email={email} />
-      <form action={sair}><Botao variante="contorno" largo type="submit">Sair da conta</Botao></form>
+    <div className="pilha perfil estreito">
+      <header className="topo">
+        <h1>Perfil</h1>
+        <Botao href="/configuracoes" variante="icone" aria-label="Configurações"><Icone nome="configuracoes" /></Botao>
+      </header>
+      <FotoPerfil id={id} nome={nome || email} foto={foto} />
+      <FormPerfil nome={nome} email={email} />
+      <form action={sair.bind(null, "local")}><Botao variante="contorno" largo type="submit">Sair da conta</Botao></form>
     </div>
   );
 }

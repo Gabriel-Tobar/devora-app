@@ -1,10 +1,9 @@
-import { LogoAnimada } from "./Logo";
+import { Logo } from "./Logo";
 
 export function Carregamento() {
   return (
     <div className="carregamento" role="status">
-      <LogoAnimada />
-      <span className="logo-nome" aria-hidden="true">devora</span>
+      <Logo largura={220} animada />
       <span className="barra barra-claro" aria-hidden="true"><span /></span>
       <span className="carregamento-texto">Abrindo sua estante</span>
     </div>

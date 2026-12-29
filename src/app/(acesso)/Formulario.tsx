@@ -24,7 +24,7 @@ export function FormLogin({ avisoInicial }: { avisoInicial?: string }) {
         defaultValue={estado.email} required />
       <Campo rotulo="Senha" name="senha" type="password" autoComplete="current-password" required />
       <Aviso {...estado} />
-      <Botao variante="escuro" largo type="submit" disabled={enviando}>{enviando ? "Entrando" : "Entrar"}</Botao>
+      <Botao variante="principal" largo type="submit" disabled={enviando}>{enviando ? "Entrando" : "Entrar"}</Botao>
       <Botao href="/esqueci-senha" variante="texto">Esqueci a senha</Botao>
     </form>
   );
@@ -38,7 +38,7 @@ export function FormEsqueci() {
       <Campo rotulo="E-mail" name="email" type="email" autoComplete="username" placeholder="voce@exemplo.com"
         defaultValue={estado.email} required />
       <Aviso {...estado} />
-      <Botao variante="escuro" largo type="submit" disabled={enviando}>{enviando ? "Enviando" : "Enviar link"}</Botao>
+      <Botao variante="principal" largo type="submit" disabled={enviando}>{enviando ? "Enviando" : "Enviar link"}</Botao>
       <Botao href="/login" variante="texto">Voltar</Botao>
     </form>
   );
@@ -51,7 +51,7 @@ export function FormNovaSenha() {
       <Campo rotulo="Nova senha" name="senha" type="password" autoComplete="new-password" minLength={SENHA_MINIMA} required />
       <Campo rotulo="Repita a senha" name="repetida" type="password" autoComplete="new-password" minLength={SENHA_MINIMA} required />
       <Aviso {...estado} />
-      <Botao variante="escuro" largo type="submit" disabled={enviando}>{enviando ? "Salvando" : "Salvar senha"}</Botao>
+      <Botao variante="principal" largo type="submit" disabled={enviando}>{enviando ? "Salvando" : "Salvar senha"}</Botao>
     </form>
   );
 }

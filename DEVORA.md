@@ -20,7 +20,7 @@ Use o padrão da tabela e siga em frente. Deixe fácil de trocar.
 |---|---|
 | Quarta aba do menu | **Trechos** (grifos e anotações de todos os livros). A alternativa é **Ritmo**: páginas por dia e livros por mês |
 | Fonte da interface | **Poppins**, a confirmar |
-| Logo | Provisória, a que aparece nas imagens (forma na seção 4). Gabriel vai enviar a final. Isolar em um componente `Logo` |
+| Logo | Definida: o nome DEVORA escrito, com mordidas no V e no O. Componente `Logo` |
 | Aparelhos para notificação | Não informado. Preparar para iPhone e Android |
 | Horário da dica diária | 9h, fuso `America/Sao_Paulo` |
 
@@ -48,7 +48,7 @@ Antes de instalar, confira a documentação atual, a licença e o estado de manu
 | `--s` | `#5E5B57` | Texto secundário |
 | `--l` | `#DEDBD5` | Linhas, trilhos e botão desativado |
 
-- Texto sobre laranja é sempre **preto**. Branco sobre laranja não tem contraste suficiente.
+- Sobre laranja, texto e destaque são **brancos** (decisão do Gabriel em 29/12/2026). O contraste é de cerca de 3:1, então usar peso 500 ou mais e evitar letra pequena.
 - As únicas outras cores do app vêm das capas dos livros e das cores que a pessoa escolher no leitor.
 - Grifos: `#FF9A6E`, `#FFD9C7` e `#D2CEC7`.
 
@@ -58,46 +58,31 @@ Antes de instalar, confira a documentação atual, a licença e o estado de manu
 
 ### Botões
 - Formato de pílula, altura mínima de 48 px (44 px nos secundários).
-- **Ao passar o mouse, tocar ou ficar ativo, o botão enche de cor de baixo para cima**, de forma suave (cerca de 0,6 s). Código de referência:
-
-```css
-.bt { position: relative; isolation: isolate; overflow: hidden; min-height: 48px; padding: 0 22px; border-radius: 24px;
-  font-weight: 600; background: var(--b); color: var(--c); transition: color .45s ease, transform .25s ease; }
-.bt::before { content: ""; position: absolute; z-index: -1; left: -10%; right: -10%; top: 0; height: 150%;
-  border-radius: 50% 50% 0 0 / 18% 18% 0 0; background: var(--f); transform: translateY(102%);
-  transition: transform .6s cubic-bezier(.3, .7, .2, 1); }
-.bt:active, .bt[aria-current="page"], .bt[aria-pressed="true"] { color: var(--h); }
-.bt:active::before, .bt[aria-current="page"]::before, .bt[aria-pressed="true"]::before { transform: translateY(-12%); }
-.bt:active { transform: scale(.97); }
-@media (hover: hover) { .bt:hover { color: var(--h); } .bt:hover::before { transform: translateY(-12%); } }
-```
+- **Ao passar o mouse, tocar ou ficar ativo, o botão enche com bolhas**: elas sobem de baixo em tempos diferentes, crescem e se juntam, de forma suave. Nada de linha reta subindo. O código está em `src/app/globals.css`, na classe `.bt`.
 
 | Variante | Fundo | Texto | Enche de | Texto cheio |
 |---|---|---|---|---|
-| Principal | laranja | preto | preto | branco |
-| Escuro | preto | branco | laranja | preto |
-| Contorno | transparente, borda preta | preto | laranja | preto |
-| Contorno no preto | transparente, borda branca | branco | laranja | preto |
-| Ícone redondo | branco | preto | laranja | preto |
+| Principal | laranja | branco | branco, com borda laranja | preto |
+| Claro (sobre laranja) | branco | preto | pêssego `#FFD9C7` | preto |
+| Contorno | transparente, borda laranja | preto | laranja | branco |
+| Neutro | branco | preto | laranja | branco |
+| Ícone redondo | branco | preto | laranja | branco |
+| Texto | transparente | preto | laranja | branco |
 
-- A cor de preenchimento nunca pode ser igual à do fundo atrás do botão. Em cartão laranja, o botão preto enche de branco.
+- A cor de preenchimento nunca pode ser igual à do fundo atrás do botão.
 - Respeitar `prefers-reduced-motion`.
 
 ### Menu
-- Cinco **círculos perfeitos** de 52 px, só com ícone, com espaço entre eles. O ativo fica laranja e um nunca encosta no outro.
+- Celular e tablet: cinco **círculos perfeitos** de 52 px, só com ícone, com espaço entre eles. O ativo fica laranja e um nunca encosta no outro.
 - Ordem: Hoje, Estante, Adicionar, Trechos, Perfil.
-- Celular e tablet: barra branca arredondada, flutuando embaixo. Laptop: barra vertical na lateral esquerda.
+- Celular e tablet: barra branca arredondada, flutuando embaixo. Laptop: barra lateral **aberta**, com a logo no topo, ícone e nome de cada tela e, embaixo, Configurações e a conta.
 - Todo botão só com ícone precisa de `aria-label`.
 - O menu some em Login, Carregamento, Editar e Leitura.
 
 ### Mordida
 A mordida é a marca do app. Aparece na **logo, no login, no carregamento e na ponta da barra de progresso**. **Nunca nas capas dos livros.**
 
-Forma provisória da logo, um livro com duas mordidas no canto:
-
-```svg
-<svg viewBox="0 0 42 49"><path fill="#FF5A1F" d="M7 2H24A5.5 5.5 0 0 0 31 10A5.5 5.5 0 0 0 40 17V42a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Z"/></svg>
-```
+Os traços da logo ficam em `src/componentes/logo-tracos.ts`. O ícone do app é o "O" mordido (`src/app/icon.svg`).
 
 ### Cor da capa conforme a leitura
 Na estante, nas pastas e na fila, a capa tem duas camadas: uma cinza e outra colorida por cima, recortada de baixo para cima na porcentagem lida: `clip-path: inset(calc(100% - var(--lido)) 0 0 0)`.
@@ -110,14 +95,16 @@ Na tela Hoje (livro atual e dica) e nos detalhes do livro, a capa aparece sempre
 
 ## 5. Telas
 
-**Login.** Fundo laranja com a forma mordida em preto. E-mail, senha, Entrar e "Esqueci a senha". Sem cadastro público.
+**Login.** Fundo branco, cartão no meio da tela e manchas laranja desfocadas que seguem o mouse. No toque, elas passeiam sozinhas. E-mail, senha, Entrar e "Esqueci a senha". Sem cadastro público.
 
 **Carregamento.** Logo animada e barra enchendo. Na versão real, dura só o tempo de carregar os dados, sem espera artificial.
 
 **Hoje**
 - Cartão laranja com o livro em leitura: capa, título, página atual, progresso e "Continuar lendo". Sem saudação com o nome da pessoa.
-- Sem livro em leitura: "Qual vai ser o próximo?" com botão para a estante.
-- Cartão preto **Próxima mordida** com a dica (seção 7).
+- Sem livro em leitura: "Qual vai ser o próximo?" com botão para adicionar um livro ou, se houver fila, ir para a estante.
+- Números (na estante, devorando, devorados, páginas lidas), primeiros passos e últimas anotações.
+- Logo e engrenagem de Configurações no topo, no celular e no tablet.
+- Cartão **Próxima mordida** com a dica (seção 7).
 - **Na fila:** capas dos livros com esse status.
 
 **Estante**
@@ -144,7 +131,9 @@ Na tela Hoje (livro atual e dica) e nos detalhes do livro, a capa aparece sempre
 
 **Trechos.** Grifos e anotações de todos os livros, com filtro Tudo, Grifos e Anotações. Tocar em um deles abre o livro.
 
-**Perfil.** Só foto, nome, e-mail e "Sair da conta". Sem telefone e sem troca de senha.
+**Configurações.** Ajustes de leitura com prévia (tamanho, fundo e letra), atalho para foto e nome, e "Sair de todos os aparelhos".
+
+**Perfil.** Foto (trocar ou tirar), nome, e-mail e "Sair da conta". Sem telefone e sem troca de senha.
 
 ## 6. Leitura
 
@@ -258,4 +247,4 @@ Faça uma etapa por vez. Ao terminar cada uma, rode os testes, mostre o resultad
 - As imagens estão no dobro da resolução. Celular: 390 px de largura (deitado, 844 x 390). Tablet: 820 x 1180. Laptop: 1440 x 900.
 - `03`, `07`, `08`, `09` e `16` estão mais altas que a tela real, para mostrar o conteúdo que aparece ao rolar.
 - Os livros e as anotações são exemplos. Não levar para o banco real.
-- Se uma imagem e este documento divergirem, vale este documento.
+- Se uma imagem e este documento divergirem, vale este documento. As imagens são anteriores às mudanças de visual de 29/12/2026 (logo, branco sobre laranja, bolhas, menu do laptop e login).

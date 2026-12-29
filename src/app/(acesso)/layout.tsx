@@ -1,11 +1,12 @@
-import { FormaMordida, Logo } from "@/componentes/Logo";
+import { Logo } from "@/componentes/Logo";
+import { FundoMovel } from "./FundoMovel";
 
 export default function LayoutAcesso({ children }: { children: React.ReactNode }) {
   return (
     <main className="acesso">
-      <FormaMordida className="acesso-mordida" cor="var(--k)" />
+      <FundoMovel />
       <div className="acesso-cartao">
-        <Logo />
+        <Logo largura={190} />
         {children}
       </div>
     </main>

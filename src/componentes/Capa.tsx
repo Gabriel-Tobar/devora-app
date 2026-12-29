@@ -1,7 +1,11 @@
 import type { StatusLivro } from "@/lib/supabase/tipos";
 import { limitar } from "./Barra";
 
-export type ModeloCapa = "laranja" | "preto" | "branco";
+export const MODELOS = ["laranja", "preto", "branco"] as const;
+export type ModeloCapa = (typeof MODELOS)[number];
+
+export const comoModelo = (valor: string | null): ModeloCapa =>
+  MODELOS.find((m) => m === valor) ?? "laranja";
 
 
 type Props = {
@@ -31,15 +35,15 @@ const DESENHOS: Record<ModeloCapa, React.ReactNode> = {
   branco: (
     <>
       <circle cx="50" cy="34" r="35" fill="var(--o)" />
-      <circle cx="50" cy="34" r="17.5" fill="var(--k)" />
+      <circle cx="50" cy="34" r="17.5" fill="var(--branco)" />
     </>
   ),
   laranja: (
-    <path fill="var(--k)" d="M20 0h27v14H20zM20 16.5h27v13.5H20zM54 0h27v30H54zM20 37h27v30H20zM54 37h27v14H54zM54 53.5h27v13.5H54z" />
+    <path fill="var(--branco)" d="M20 0h27v14H20zM20 16.5h27v13.5H20zM54 0h27v30H54zM20 37h27v30H20zM54 37h27v14H54zM54 53.5h27v13.5H54z" />
   ),
 };
 
-function Face({ titulo, autor, modelo = "preto", imagem }: Omit<Props, "lido">) {
+function Face({ titulo, autor, modelo = "laranja", imagem }: Omit<Props, "lido">) {
   if (imagem) {
     // URL assinada e de curta duração: o otimizador de imagens não ajuda aqui.
     // eslint-disable-next-line @next/next/no-img-element

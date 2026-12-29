@@ -14,13 +14,23 @@ export async function salvarPerfil(_: EstadoPerfil, dados: FormData): Promise<Es
   const { supabase, id } = await exigirConta();
   const { data, error } = await supabase.from("profiles").update({ nome }).eq("id", id).select("id");
   if (error || data.length !== 1) return { erro: "Não deu para salvar. Tente de novo." };
-  revalidatePath("/perfil");
+  revalidatePath("/", "layout");
   return { ok: "Salvo." };
 }
 
-export async function sair() {
+/** Guarda o caminho da foto já enviada, ou tira a foto com `null`. */
+export async function salvarFoto(caminho: string | null): Promise<EstadoPerfil> {
+  const { supabase, id } = await exigirConta();
+  const { data: antes } = await supabase.from("profiles").select("foto_path").eq("id", id).single();
+  const { data, error } = await supabase.from("profiles").update({ foto_path: caminho }).eq("id", id).select("id");
+  if (error || data.length !== 1) return { erro: "Não deu para salvar a foto. Tente de novo." };
+  if (antes?.foto_path && antes.foto_path !== caminho) await supabase.storage.from("fotos").remove([antes.foto_path]);
+  revalidatePath("/", "layout");
+  return { ok: caminho ? "Foto atualizada." : "Foto removida." };
+}
+
+export async function sair(escopo: "local" | "global") {
   const { supabase } = await exigirConta();
-  // Só este aparelho: os outros continuam logados.
-  await supabase.auth.signOut({ scope: "local" });
+  await supabase.auth.signOut({ scope: escopo === "global" ? "global" : "local" });
   redirect("/login");
 }

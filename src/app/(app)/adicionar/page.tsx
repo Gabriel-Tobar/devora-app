@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { buscarLivro, listarPastas } from "@/lib/livros/dados";
+import { ehUuid } from "@/lib/livros/regras";
+import { Adicionar } from "./Adicionar";
 
 export const metadata: Metadata = { title: "Adicionar livro" };
 
-// Provisória: o conteúdo entra na etapa 2.
-export default function Pagina() {
+export default async function PaginaAdicionar({ searchParams }: PageProps<"/adicionar">) {
+  const { pasta, livro: livroId } = await searchParams;
+  const pastas = await listarPastas();
+  const livro = typeof livroId === "string" && ehUuid(livroId) ? await buscarLivro(livroId) : null;
+  if (livroId && !livro) notFound();
   return (
-    <>
-      <h1>Adicionar livro</h1>
-      <p className="secundario">O envio de arquivos ainda não está pronto.</p>
-    </>
+    <Adicionar pastas={pastas} pastaInicial={pastas.find((p) => p.id === pasta)?.id}
+      livro={livro ? { id: livro.id, capaUrl: livro.capaUrl, dados: livro } : undefined} />
   );
 }
