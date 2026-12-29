@@ -80,7 +80,7 @@ Antes de instalar, confira a documentação atual, a licença e o estado de manu
 - O menu some em Login, Carregamento, Editar e Leitura.
 
 ### Mordida
-A mordida é a marca do app. Aparece na **logo, no login, no carregamento e na ponta da barra de progresso**. **Nunca nas capas dos livros.**
+A mordida é a marca do app. Aparece na **logo, na abertura, no login, no carregamento e na ponta da barra de progresso**. **Nunca nas capas dos livros.**
 
 Os traços da logo ficam em `src/componentes/logo-tracos.ts`. O ícone do app é o "O" mordido (`src/app/icon.svg`).
 
@@ -97,7 +97,15 @@ Na tela Hoje (livro atual e dica) e nos detalhes do livro, a capa aparece sempre
 
 **Login.** Fundo branco, cartão no meio da tela e manchas laranja desfocadas que seguem o mouse. No toque, elas passeiam sozinhas. E-mail, senha, Entrar e "Esqueci a senha". Sem cadastro público.
 
-**Carregamento.** Logo animada e barra enchendo. Na versão real, dura só o tempo de carregar os dados, sem espera artificial.
+**Abertura.** Só a logo, em massa laranja: os pedaços se juntam, viram as letras e levam as mordidas do V e do O. Dura 3,3 s, aparece uma vez por sessão, e um toque pula. Não aparece com movimento reduzido.
+
+**Carregamento.** A mesma massa em ciclo contínuo: uma onda derrete e remonta as letras. Dura só o tempo de carregar os dados, sem espera artificial. Sem barra, porque não há porcentagem real para mostrar.
+
+Ao abrir um livro que demora, a mesma massa aparece no leitor.
+
+As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos com `node motion/gerar.mjs`.
+
+**Erros.** Desenhos feitos com os traços da logo, título curto, uma frase e dois botões (`src/componentes/TelaErro.tsx`): página que não existe (404 com o O mordido), livro ou pasta que não está na estante, e falha (letras da logo tombadas). Dentro do app, o menu continua na tela. Sem internet, um aviso aparece no topo.
 
 **Hoje**
 - Cartão laranja com o livro em leitura: capa, título, página atual, progresso e "Continuar lendo". Sem saudação com o nome da pessoa.
@@ -111,11 +119,11 @@ Na tela Hoje (livro atual e dica) e nos detalhes do livro, a capa aparece sempre
 - Abre mostrando **pastas**, não livros. Cada pasta mostra até três capas, nome e quantidade.
 - Pastas fixas: **Todos os livros** (os que têm arquivo) e **Quero ler** (os que ainda não têm).
 - "Nova pasta" pede o nome e, ao criar, **já entra na pasta**.
+- "Editar pastas" renomeia e apaga qualquer pasta, inclusive as fixas, e tem "Apagar todas". Os livros continuam na estante. Pasta fixa apagada pode ser trazida de volta.
 - Pasta vazia mostra um aviso e o botão Adicionar livro.
 
 **Dentro da pasta.** Capas em grade, com o status embaixo, e um botão + que já adiciona naquela pasta.
 
-- "Editar pastas" renomeia e apaga qualquer pasta, inclusive as fixas, e tem "Apagar todas". Os livros continuam na estante. Pasta fixa apagada pode ser trazida de volta.
 **Adicionar**
 - Entrada **somente por arquivo**. Não há opção de link.
 - Formatos: EPUB, PDF, MOBI, AZW3, FB2, CBZ e TXT.
@@ -162,12 +170,12 @@ Na tela Hoje (livro atual e dica) e nos detalhes do livro, a capa aparece sempre
 
 ## 7. Próxima mordida (dica diária)
 
+- **Como está hoje:** a tela Hoje mostra um livro com gênero, tema, minirresumo e motivo, vindo de uma lista própria em `src/lib/dicas/catalogo.ts`. A escolha (`escolha.ts`) olha os gêneros da estante, as notas e as respostas. Ainda sem IA, sem Google Books e sem notificação: isso é a etapa 6.
+- Ao lado aparecem a **Dica do dia** (sobre leitura) e, quando há grifos, **Para relembrar** (um grifo da própria pessoa por dia).
 - Uma dica por dia, **todos os dias**, mesmo com um livro em andamento. Chega por notificação e aparece na tela Hoje.
 - Baseada no que a pessoa está lendo, no que terminou, nas notas e nas respostas anteriores.
 - Os três botões **sempre passam para a próxima dica**:
 
-- **Como está hoje:** a tela Hoje mostra um livro com gênero, tema, minirresumo e motivo, vindo de uma lista própria em `src/lib/dicas/catalogo.ts`. A escolha (`escolha.ts`) olha os gêneros da estante, as notas e as respostas. Ainda sem IA, sem Google Books e sem notificação: isso é a etapa 6.
-- Ao lado aparecem a **Dica do dia** (sobre leitura) e, quando há grifos, **Para relembrar** (um grifo da própria pessoa por dia).
 | Botão | Efeito |
 |---|---|
 | Quero ler | Cria o livro sem arquivo, com status Na fila. Aparece em Quero ler e na fila |

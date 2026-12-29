@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Literata, Poppins } from "next/font/google";
+import { Abertura } from "@/componentes/Abertura";
 import "./globals.css";
 
 // Fonte da interface: para trocar, basta mudar aqui.
@@ -16,8 +17,13 @@ export const viewport: Viewport = { themeColor: "#F6F5F2", viewportFit: "cover" 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${interfaceApp.variable} ${leitura.variable}`}>
-      <body>{children}</body>
+    // A abertura marca o <html> antes de o React assumir, por isso o suppressHydrationWarning.
+    <html suppressHydrationWarning lang="pt-BR" className={`${interfaceApp.variable} ${leitura.variable}`}>
+      <body>
+        <script async src="/massa.js" />
+        <Abertura />
+        {children}
+      </body>
     </html>
   );
 }

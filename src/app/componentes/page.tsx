@@ -9,7 +9,9 @@ import { Logo } from "@/componentes/Logo";
 // Vitrine dos componentes, só em desenvolvimento.
 export default async function Vitrine({ searchParams }: PageProps<"/componentes">) {
   if (process.env.NODE_ENV === "production") notFound();
-  if ((await searchParams).tela === "carregamento") return <Carregamento />;
+  const { tela } = await searchParams;
+  if (tela === "carregamento") return <Carregamento />;
+  if (tela === "falha") throw new Error("Falha de propósito, para ver a tela de erro.");
   return (
     <main className="vitrine">
       <Logo largura={160} />

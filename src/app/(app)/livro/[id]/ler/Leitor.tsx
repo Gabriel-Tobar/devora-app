@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Barra } from "@/componentes/Barra";
+import { AbrindoLivro } from "@/componentes/AbrindoLivro";
 import { Botao } from "@/componentes/Botao";
 import { AreaTexto } from "@/componentes/Campo";
 import { Icone } from "@/componentes/Icones";
@@ -225,7 +226,7 @@ export function Leitor(props: Props) {
 
       <div ref={palco} className="leitor-palco" style={{ fontSize: p.tamanho }} role="region" aria-label="Página do livro"
         onPointerDown={desceu} onPointerMove={moveu} onPointerUp={soltou} onPointerCancel={soltou} onContextMenu={(e) => e.preventDefault()} />
-      {!vista && !erro && <p className="leitor-centro" role="status">Abrindo o livro</p>}
+      {!vista && !erro && <AbrindoLivro />}
       {erro && <div className="leitor-centro" role="alert"><p>{erro}</p><Botao onClick={() => location.reload()}>Tentar de novo</Botao></div>}
 
       {vista && <>

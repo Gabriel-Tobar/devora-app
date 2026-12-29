@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Carregamento } from "@/componentes/Carregamento";
+import { SemInternet } from "@/componentes/SemInternet";
 import { Menu } from "@/componentes/Menu";
 import { buscarPerfil } from "@/lib/livros/dados";
 
@@ -8,6 +9,7 @@ async function Protegido({ children }: { children: React.ReactNode }) {
   return (
     <div className="app">
       <main className="conteudo">{children}</main>
+      <SemInternet />
       <Menu nome={nome || email} foto={foto} />
     </div>
   );
