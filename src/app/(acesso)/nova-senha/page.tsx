@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
 import { exigirConta } from "@/lib/supabase/servidor";
 import { FormNovaSenha } from "../Formulario";
 
-export const metadata: Metadata = { title: "Nova senha" };
 
 export default async function PaginaNovaSenha() {
   await exigirConta();

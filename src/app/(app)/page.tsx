@@ -2,12 +2,11 @@ import Link from "next/link";
 import { Barra } from "@/componentes/Barra";
 import { Botao } from "@/componentes/Botao";
 import { Capa } from "@/componentes/Capa";
-import { Icone } from "@/componentes/Icones";
-import { Logo } from "@/componentes/Logo";
+import { Selo } from "@/componentes/Selo";
 import { CATALOGO, DICAS_DE_LEITURA } from "@/lib/dicas/catalogo";
 import { escolherIndicacao, hojeEmSaoPaulo, sorte } from "@/lib/dicas/escolha";
 import { tempoDeLeitura } from "@/lib/leitura/conta";
-import { buscarPerfil, listarLivros, listarPastas, propsCapa } from "@/lib/livros/dados";
+import { buscarPassos, buscarPerfil, listarLivros, propsCapa } from "@/lib/livros/dados";
 import { abreNoLeitor } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
 import { GradeLivros } from "./GradeLivros";
@@ -15,8 +14,8 @@ import { ProximaMordida } from "./ProximaMordida";
 
 export default async function PaginaHoje() {
   const { supabase } = await exigirConta();
-  const [livros, pastas, perfil, notas, respostas, grifos] = await Promise.all([
-    listarLivros(), listarPastas(), buscarPerfil(),
+  const [livros, { passos, verificado }, perfil, notas, respostas, grifos] = await Promise.all([
+    listarLivros(), buscarPassos(), buscarPerfil(),
     supabase.from("notes").select("id, texto, pagina, book_id").order("created_at", { ascending: false }).limit(3),
     supabase.from("recommendations").select("titulo, resposta").order("respondida_em", { ascending: false }),
     supabase.from("highlights").select("texto, pagina, book_id").order("created_at", { ascending: false }).limit(200),
@@ -28,7 +27,7 @@ export default async function PaginaHoje() {
   const paginas = livros.reduce((n, l) => n + l.pagina_atual, 0);
 
   const dia = hojeEmSaoPaulo();
-  const mordida = escolherIndicacao(CATALOGO, livros, respostas.data ?? [], `${dia}|${perfil.id}`);
+  const { nichos, mordida } = escolherIndicacao(CATALOGO, livros, respostas.data ?? [], `${dia}|${perfil.id}`);
   const dica = DICAS_DE_LEITURA[Math.floor(Date.parse(dia) / 86_400_000) % DICAS_DE_LEITURA.length];
   const relembrar = grifos.data?.length ? grifos.data[Math.floor(sorte(`${dia}|${perfil.id}`) * grifos.data.length)] : null;
   const faltam = atual?.paginas ? atual.paginas - atual.pagina_atual : 0;
@@ -38,21 +37,10 @@ export default async function PaginaHoje() {
     [livros.filter((l) => l.status === "devorado").length, livros.filter((l) => l.status === "devorado").length === 1 ? "devorado" : "devorados"],
     [paginas, "páginas lidas"],
   ] as const;
-  const passos = [
-    { feito: livros.length > 0, href: "/adicionar", nome: "Adicione seu primeiro livro", ajuda: "EPUB, PDF e outros formatos." },
-    { feito: pastas.length > 0, href: "/estante?nova=1", nome: "Crie uma pasta", ajuda: "Separe por gênero, autor ou como quiser." },
-    { feito: Boolean(perfil.foto), href: "/perfil", nome: "Coloque uma foto", ajuda: "Ela aparece no menu e no perfil." },
-    { feito: Object.keys(perfil.preferencias).length > 0, href: "/configuracoes", nome: "Ajuste a leitura", ajuda: "Tamanho do texto, fundo e cor da letra." },
-  ];
 
   return (
     <div className="secoes">
       <h1 className="so-leitor">Hoje</h1>
-      <header className="topo so-embaixo">
-        <Logo largura={128} />
-        <Botao href="/configuracoes" variante="icone" aria-label="Configurações"><Icone nome="configuracoes" /></Botao>
-      </header>
-
       {atual ? (
         <section className="cartao cartao-laranja atual">
           <Capa {...propsCapa(atual)} />
@@ -80,8 +68,14 @@ export default async function PaginaHoje() {
 
       <section>
         <h2>Próxima mordida</h2>
-        <div className={mordida ? "mordidas" : undefined}>
-          {mordida && <ProximaMordida key={mordida.indicacao.titulo} {...mordida} />}
+        <div className="mordidas">
+          {mordida ? <ProximaMordida key={mordida.indicacao.titulo} {...mordida} /> : (
+            <div className="cartao pilha mordida-fim">
+              <h3>Você já viu tudo dos seus gêneros</h3>
+              <p>As dicas seguem o que você tem na estante: {nichos.join(", ").toLowerCase()}. Adicione um livro de outro gênero e elas voltam.</p>
+              <div className="linha"><Botao href="/adicionar">Adicionar livro</Botao></div>
+            </div>
+          )}
           <div className="mordidas-lado">
             <aside className="cartao cartao-laranja dica" aria-label="Dica do dia"><strong>Dica do dia</strong><p>{dica}</p></aside>
             {relembrar && (
@@ -101,9 +95,10 @@ export default async function PaginaHoje() {
         </dl>
       </section>
 
-      {passos.some((p) => !p.feito) && (
+      {!verificado && (
         <section>
           <h2>Primeiros passos</h2>
+          <p className="secundario selo-frase"><Selo /> Complete os quatro e seu perfil ganha o selo de verificado.</p>
           <ol className="passos">
             {passos.map((p) => (
               <li key={p.nome}>

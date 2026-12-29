@@ -49,13 +49,18 @@ export function epub({ autor = "Machado de Assis", drm = false, capa = PNG, capi
   }));
 }
 
-export function pdf() {
+/** `linhas`: texto da primeira página. Sem elas, as páginas saem vazias, como em um livro escaneado. */
+export function pdf(linhas: string[] = []) {
   const partes = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R 4 0 R]/Count 2>>",
-    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 300]>>", "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 300]>>", "<</Title(Iracema)/Author(Alencar)>>"];
+    `<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 300]${linhas.length ? "/Contents 6 0 R/Resources<</Font<</F 7 0 R>>>>" : ""}>>`, "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 300]>>", "<</Title(Iracema)/Author(Alencar)>>"];
+  if (linhas.length) {
+    const desenho = `BT /F 11 Tf 16 TL 20 240 Td ${linhas.map((l) => `(${l}) Tj T*`).join(" ")} ET`;
+    partes.push(`<</Length ${desenho.length}>>stream\n${desenho}\nendstream `, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>");
+  }
   let s = "%PDF-1.4\n";
   const pos = partes.map((p, i) => { const o = s.length; s += `${i + 1} 0 obj${p}endobj\n`; return o; });
   const x = s.length;
-  s += `xref\n0 6\n0000000000 65535 f \n${pos.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}trailer<</Size 6/Root 1 0 R/Info 5 0 R>>\nstartxref\n${x}\n%%EOF`;
+  s += `xref\n0 ${partes.length + 1}\n0000000000 65535 f \n${pos.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}trailer<</Size ${partes.length + 1}/Root 1 0 R/Info 5 0 R>>\nstartxref\n${x}\n%%EOF`;
   return Buffer.from(s);
 }
 
@@ -71,7 +76,7 @@ let banco: ReturnType<typeof entrarNoBanco> | undefined;
 export async function limpar() {
   const { c, id } = await (banco ??= entrarNoBanco());
   await Promise.all([c.from("books").delete().eq("user_id", id), c.from("folders").delete().eq("user_id", id), c.from("recommendations").delete().eq("user_id", id),
-    c.from("profiles").update({ foto_path: null, preferencias_leitor: {}, pastas_fixas: {} }).eq("id", id)]);
+    c.from("profiles").update({ foto_path: null, preferencias_leitor: {}, pastas_fixas: {}, verificado_em: null }).eq("id", id)]);
   for (const b of ["livros", "capas", "fotos"]) {
     const { data: arquivos } = await c.storage.from(b).list(id);
     if (arquivos?.length) await c.storage.from(b).remove(arquivos.map((a) => `${id}/${a.name}`));

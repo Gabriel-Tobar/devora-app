@@ -7,10 +7,10 @@ import { AbrindoLivro } from "@/componentes/AbrindoLivro";
 import { Botao } from "@/componentes/Botao";
 import { AreaTexto } from "@/componentes/Campo";
 import { Icone } from "@/componentes/Icones";
-import { CORES_GRIFO, type Preferencias } from "@/lib/leitor";
+import { PARA_GRIFAR, TAMANHO, type Preferencias } from "@/lib/leitor";
 import { escreverTrecho, type Trecho } from "@/lib/leitura/conta";
 import { abrirEpub } from "@/lib/leitura/epub";
-import { MotorEpub, MotorPdf, type GrifoNaTela, type Vista } from "@/lib/leitura/motores";
+import { MotorEpub, MotorPdf, type MotorComTexto, type GrifoNaTela, type Vista } from "@/lib/leitura/motores";
 import { carregarPdfjs } from "@/lib/livros/pdfjs";
 import { salvarPreferencias } from "../../../configuracoes/acoes";
 import { ControlesLeitura } from "../../../ControlesLeitura";
@@ -26,7 +26,8 @@ type Painel = null | { nome: "ajustes" } | { nome: "nota"; grifo?: string } | ({
 
 // Valores do briefing: mexer 8 px cancela o toque longo, 60 px vira a página, 450 ms dispara o toque longo.
 const [MEXEU, VIRA, SEGURA] = [8, 60, 450];
-const ZOOM = { min: 1, max: 3, passo: 0.5 };
+const ZOOM = { min: 1, max: 5, passo: 0.5 };
+const entre = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /** Aumenta ou diminui a frase marcada, uma palavra por vez. */
 function Pontas({ mover }: { mover: (ponta: "ini" | "fim", sentido: 1 | -1) => void }) {
@@ -46,7 +47,7 @@ export function Leitor(props: Props) {
   const router = useRouter();
   const [inicio] = useState(props); // o que chegou ao abrir; atualizações da página não reiniciam a leitura
   const palco = useRef<HTMLDivElement>(null);
-  const motor = useRef<MotorEpub | MotorPdf | null>(null);
+  const motor = useRef<MotorComTexto | null>(null);
   const pendente = useRef<Vista | null>(null);
   const ultima = useRef<Vista | null>(null);
   const relogio = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -59,6 +60,8 @@ export function Leitor(props: Props) {
   const [p, setP] = useState(props.preferencias);
   const [zoom, setZoom] = useState(1);
   const [grifos, setGrifos] = useState(props.grifos);
+  const [medida, setMedida] = useState<string>(); // aparece durante a pinça
+  const agora = useRef({ tamanho: p.tamanho, zoom });
   const [ocupado, iniciar] = useTransition();
   const epub = inicio.formato === "epub";
 
@@ -99,7 +102,12 @@ export function Leitor(props: Props) {
         if (!vivo) return fechar();
         const m = new MotorPdf(palco.current!, doc, fechar, aoMudar);
         motor.current = m;
+        m.definirGrifos(inicio.grifos);
         await m.abrir(inicio.posicao);
+      }
+      if (vivo && !localStorage.getItem("devora-dica-leitor")) {
+        localStorage.setItem("devora-dica-leitor", "1");
+        setAviso("Segure uma frase para grifar. Use dois dedos para aproximar.");
       }
     })().catch(() => { if (vivo) setErro("Não deu para abrir o livro. Confira a conexão e tente de novo."); });
 
@@ -123,12 +131,16 @@ export function Leitor(props: Props) {
 
   // Remonta com a letra ou o zoom novos, no mesmo lugar do texto.
   useEffect(() => {
-    if (motor.current instanceof MotorPdf) motor.current.zoom = zoom;
+    agora.current = { tamanho: p.tamanho, zoom };
+    if (motor.current instanceof MotorPdf) {
+      if (motor.current.zoom === zoom) return; // a pinça já redesenhou
+      motor.current.zoom = zoom;
+    }
     motor.current?.refazer();
   }, [p.tamanho, zoom]);
-  useEffect(() => { if (motor.current instanceof MotorEpub) motor.current.definirGrifos(grifos); }, [grifos]);
+  useEffect(() => { motor.current?.definirGrifos(grifos); }, [grifos]);
   const trecho = painel?.nome === "grifo" ? painel.trecho : null;
-  useEffect(() => { if (motor.current instanceof MotorEpub) motor.current.marcar(trecho); }, [trecho]);
+  useEffect(() => { motor.current?.marcar(trecho); }, [trecho]);
 
   // Ajustes ficam guardados por pessoa.
   const mexeu = useRef(false);
@@ -137,7 +149,7 @@ export function Leitor(props: Props) {
     const t = setTimeout(async () => { if ((await salvarPreferencias(p)).erro) setAviso("Os ajustes não foram salvos."); }, 600);
     return () => clearTimeout(t);
   }, [p]);
-  const mudar = (parte: Partial<Preferencias>) => { mexeu.current = true; setP({ ...p, ...parte }); };
+  const mudar = useCallback((parte: Partial<Preferencias>) => { mexeu.current = true; setP((antes) => ({ ...antes, ...parte })); }, []);
 
   const virar = useCallback((s: 1 | -1) => { setPainel(null); setAviso(undefined); motor.current?.virar(s); }, []);
   useEffect(() => {
@@ -157,10 +169,11 @@ export function Leitor(props: Props) {
     const { clientX: x, clientY: y } = e;
     if (zoom === 1) e.currentTarget.setPointerCapture(e.pointerId);
     const espera = setTimeout(() => {
-      if (!gesto.current || !(motor.current instanceof MotorEpub)) return;
+      if (!gesto.current || !motor.current) return;
       gesto.current.longo = true;
       const achado = motor.current.segurar(x, y);
-      if (achado) setPainel({ nome: "grifo", ...achado });
+      if (achado) { setAviso(undefined); return setPainel({ nome: "grifo", ...achado }); }
+      if (!motor.current.temTexto) { setBarras(true); setAviso("Esta página é uma imagem, então não dá para grifar. Você pode anotar pelo lápis."); }
     }, SEGURA);
     gesto.current = { x, y, arrasta: false, longo: false, espera };
   }
@@ -188,6 +201,66 @@ export function Leitor(props: Props) {
     }
   }
 
+  // Dois dedos: aproximam a página do PDF e mudam a letra do EPUB, que se reorganiza para caber na tela.
+  useEffect(() => {
+    // A tela toda escuta: um dos dedos pode cair em uma seta ou em uma barra.
+    const el = palco.current!.closest<HTMLElement>(".leitor")!;
+    let pinca: { distancia: number; base: number; fator: number; x: number; y: number } | null = null;
+    let some: ReturnType<typeof setTimeout>;
+    const ler = ({ touches: [a, b] }: TouchEvent) =>
+      ({ distancia: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 });
+    const comeca = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || !motor.current || (e.target as Element).closest(".painel")) return;
+      if (e.cancelable) e.preventDefault();
+      if (gesto.current) {
+        clearTimeout(gesto.current.espera);
+        if (gesto.current.arrasta) motor.current.soltar();
+        gesto.current = null;
+      }
+      pinca = { ...ler(e), base: epub ? agora.current.tamanho : agora.current.zoom, fator: 1 };
+    };
+    const mexe = (e: TouchEvent) => {
+      if (!pinca || e.touches.length !== 2) return;
+      if (e.cancelable) e.preventDefault();
+      const { distancia, x, y } = ler(e);
+      const m = motor.current;
+      if (m instanceof MotorPdf) {
+        const zoom = entre((pinca.base * distancia) / pinca.distancia, ZOOM.min, ZOOM.max);
+        Object.assign(pinca, { fator: zoom / pinca.base, x, y });
+        m.pincar(pinca.fator, x, y);
+        setMedida(`${Math.round(zoom * 100)}%`);
+      } else {
+        const tamanho = entre(Math.round((pinca.base * distancia) / pinca.distancia / TAMANHO.passo) * TAMANHO.passo, TAMANHO.min, TAMANHO.max);
+        if (tamanho !== agora.current.tamanho) mudar({ tamanho });
+        setMedida(`Letra ${tamanho}`);
+      }
+    };
+    const termina = (e: TouchEvent) => {
+      if (!pinca || e.touches.length > 1) return;
+      const { base, fator, x, y } = pinca;
+      pinca = null;
+      if (motor.current instanceof MotorPdf) {
+        const zoom = base * fator < 1.08 ? 1 : Math.round(base * fator * 100) / 100;
+        motor.current.aproximar(zoom, x, y);
+        setZoom(zoom);
+      }
+      clearTimeout(some);
+      some = setTimeout(() => setMedida(undefined), 700);
+    };
+    const opcoes = { passive: false };
+    el.addEventListener("touchstart", comeca, opcoes);
+    el.addEventListener("touchmove", mexe, opcoes);
+    el.addEventListener("touchend", termina);
+    el.addEventListener("touchcancel", termina);
+    return () => {
+      clearTimeout(some);
+      el.removeEventListener("touchstart", comeca);
+      el.removeEventListener("touchmove", mexe);
+      el.removeEventListener("touchend", termina);
+      el.removeEventListener("touchcancel", termina);
+    };
+  }, [epub, mudar]);
+
   // Grifos -----------------------------------------------------------------------
   const FALHOU = "Não deu para salvar. Tente de novo.";
   async function grifar(s: Selecao, cor: string): Promise<GrifoNaTela | null> {
@@ -198,13 +271,13 @@ export function Leitor(props: Props) {
       setGrifos((l) => l.map((g) => (g.id === novo.id ? novo : g)));
       return novo;
     }
-    const texto = (motor.current as MotorEpub).textoDe(s.trecho);
+    const texto = motor.current!.textoDe(s.trecho);
     const novo = await criarGrifo(id, { texto, cor, posicao: escreverTrecho(s.trecho), pagina: vista?.pagina ?? 1 });
     if (novo) setGrifos((l) => [...l, novo]);
     return novo;
   }
   const ajustar = (s: Selecao, ponta: "ini" | "fim", sentido: 1 | -1) =>
-    setPainel({ nome: "grifo", ...s, trecho: (motor.current as MotorEpub).ajustar(s.trecho, ponta, sentido) });
+    setPainel({ nome: "grifo", ...s, trecho: motor.current!.ajustar(s.trecho, ponta, sentido) });
 
   const [nota, enviarNota, enviando] = useActionState(async (antes: { erro?: string; ok?: string }, dados: FormData) => {
     const r = await anotar(id, antes, dados);
@@ -239,6 +312,8 @@ export function Leitor(props: Props) {
       </>}
       {aviso && visiveis && !painel && <p className="leitor-aviso aviso-caixa" role="status">{aviso}</p>}
 
+      {medida && <output className="leitor-medida">{medida}</output>}
+
       {painel && (
         <section className="painel" role="dialog" aria-label={{ ajustes: "Ajustes", nota: "Anotação", grifo: "Grifar" }[painel.nome]}>
           {painel.nome === "ajustes" && <>
@@ -247,9 +322,9 @@ export function Leitor(props: Props) {
               <div className="ajuste" role="group" aria-label="Zoom">
                 <span>Zoom</span>
                 <div className="linha">
-                  <Botao variante="contorno" aria-label="Diminuir zoom" disabled={zoom <= ZOOM.min} onClick={() => setZoom(zoom - ZOOM.passo)}>−</Botao>
-                  <output>{zoom * 100}%</output>
-                  <Botao variante="contorno" aria-label="Aumentar zoom" disabled={zoom >= ZOOM.max} onClick={() => setZoom(zoom + ZOOM.passo)}>+</Botao>
+                  <Botao variante="contorno" aria-label="Diminuir zoom" disabled={zoom <= ZOOM.min} onClick={() => setZoom(entre(zoom - ZOOM.passo, ZOOM.min, ZOOM.max))}>−</Botao>
+                  <output>{Math.round(zoom * 100)}%</output>
+                  <Botao variante="contorno" aria-label="Aumentar zoom" disabled={zoom >= ZOOM.max} onClick={() => setZoom(entre(zoom + ZOOM.passo, ZOOM.min, ZOOM.max))}>+</Botao>
                 </div>
               </div>
             )}
@@ -268,7 +343,7 @@ export function Leitor(props: Props) {
           {painel.nome === "grifo" && <>
             <div className="topo"><h2>Grifar</h2>{fechar}</div>
             <div className="grifo-cores">
-              {CORES_GRIFO.map(([cor, nome]) => (
+              {PARA_GRIFAR.map(([cor, nome]) => (
                 <button key={cor} type="button" style={{ background: cor }} aria-label={`Grifar de ${nome.toLowerCase()}`} aria-pressed={painel.grifo?.cor === cor} disabled={ocupado}
                   onClick={() => iniciar(async () => { if (await grifar(painel, cor)) setPainel(null); else setAviso(FALHOU); })} />
               ))}
@@ -276,7 +351,7 @@ export function Leitor(props: Props) {
             {!painel.grifo && <Pontas mover={(ponta, sentido) => ajustar(painel, ponta, sentido)} />}
             <div className="linha linha-igual">
               <Botao variante="contorno" disabled={ocupado} onClick={() => iniciar(async () => {
-                const g = await grifar(painel, painel.grifo?.cor ?? CORES_GRIFO[0][0]);
+                const g = await grifar(painel, painel.grifo?.cor ?? PARA_GRIFAR[0][0]);
                 if (g) setPainel({ nome: "nota", grifo: g.id }); else setAviso(FALHOU);
               })}>Anotar</Botao>
               {painel.grifo && <Botao variante="contorno" disabled={ocupado} onClick={() => iniciar(async () => {

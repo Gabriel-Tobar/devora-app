@@ -17,7 +17,7 @@ App particular para organizar e ler livros. O briefing completo está em [DEVORA
 | `npm run test:real` | Isolamento no Supabase de verdade |
 | `npm run test:e2e` | Telas em celular, tablet e laptop |
 
-Os dois últimos precisam das contas de teste (`E2E_*`) no `.env.local`.
+Alguns testes de tela abrem `/componentes`, que só existe com `npm run dev`. Os dois últimos precisam das contas de teste (`E2E_*`) no `.env.local`.
 
 Para testar em um servidor já ligado: `E2E_URL=http://localhost:3000 npm run test:e2e`. O Supabase limita logins por minuto; não rode duas baterias de tela ao mesmo tempo.
 

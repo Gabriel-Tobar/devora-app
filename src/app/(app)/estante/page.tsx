@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Botao } from "@/componentes/Botao";
 import { Capa, corDaCapa } from "@/componentes/Capa";
@@ -7,7 +6,6 @@ import { contar } from "@/lib/livros/regras";
 import { GradeLivros } from "../GradeLivros";
 import { NovaPasta } from "./NovaPasta";
 
-export const metadata: Metadata = { title: "Estante" };
 
 export default async function PaginaEstante({ searchParams }: PageProps<"/estante">) {
   const [livros, pastas, { fixas }, { nova }] = await Promise.all([listarLivros(), listarPastas(), buscarPerfil(), searchParams]);

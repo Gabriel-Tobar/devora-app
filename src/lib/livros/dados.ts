@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { cache } from "react";
 import { comoModelo } from "@/componentes/Capa";
 import { juntarEtiquetas, lerFixas } from "@/lib/livros/regras";
@@ -63,9 +64,25 @@ export async function buscarLivro(id: string) {
 
 export const buscarPerfil = cache(async () => {
   const { supabase, id, email } = await exigirConta();
-  const { data, error } = await supabase.from("profiles").select("nome, foto_path, preferencias_leitor, pastas_fixas").eq("id", id).single();
+  const { data, error } = await supabase.from("profiles").select("nome, foto_path, preferencias_leitor, pastas_fixas, verificado_em").eq("id", id).single();
   if (error) throw new Error("Não foi possível carregar o perfil.");
   const foto = data.foto_path
     ? (await supabase.storage.from("fotos").createSignedUrl(data.foto_path, VALIDADE)).data?.signedUrl ?? null : null;
-  return { id, email, nome: data.nome, foto, preferencias: data.preferencias_leitor, fixas: lerFixas(data.pastas_fixas) };
+  return { id, email, nome: data.nome, foto, preferencias: data.preferencias_leitor, fixas: lerFixas(data.pastas_fixas), verificadoEm: data.verificado_em };
+});
+
+/** Primeiros passos e selo. Quem completa os quatro fica verificado para sempre, mesmo que depois apague um livro. */
+export const buscarPassos = cache(async () => {
+  const [perfil, { supabase, id }] = await Promise.all([buscarPerfil(), exigirConta()]);
+  if (perfil.verificadoEm) return { passos: [], verificado: true };
+  const [livros, pastas] = await Promise.all([listarLivros(), listarPastas()]);
+  const passos = [
+    { feito: livros.length > 0, href: "/adicionar", nome: "Adicione seu primeiro livro", ajuda: "EPUB, PDF e outros formatos." },
+    { feito: pastas.length > 0, href: "/estante?nova=1", nome: "Crie uma pasta", ajuda: "Separe por gênero, autor ou como quiser." },
+    { feito: Boolean(perfil.foto), href: "/perfil", nome: "Coloque uma foto", ajuda: "Ela aparece no menu e no perfil." },
+    { feito: Object.keys(perfil.preferencias).length > 0, href: "/configuracoes", nome: "Ajuste a leitura", ajuda: "Tamanho do texto, fundo e cor da letra." },
+  ];
+  const verificado = passos.every((p) => p.feito);
+  if (verificado) after(async () => { await supabase.from("profiles").update({ verificado_em: new Date().toISOString() }).eq("id", id).is("verificado_em", null); });
+  return { passos, verificado };
 });

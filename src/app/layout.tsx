@@ -8,7 +8,7 @@ const interfaceApp = Poppins({ subsets: ["latin", "latin-ext"], weight: ["400", 
 const leitura = Literata({ subsets: ["latin", "latin-ext"], variable: "--fonte-leitura" });
 
 export const metadata: Metadata = {
-  title: { default: "Devora", template: "%s | Devora" },
+  title: "DEVORA",
   description: "Sua estante e seu leitor particular.",
   robots: { index: false, follow: false },
 };

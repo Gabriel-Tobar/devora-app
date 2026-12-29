@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // Voltar a uma tela recém-vista é na hora. Toda ação que muda algo limpa essa memória.
   experimental: { staleTimes: { dynamic: 30, static: 180 } },
+  // As capas oficiais passam pelo nosso servidor: chegam menores e o Open Library não vê quem está lendo.
+  images: { remotePatterns: [{ protocol: "https", hostname: "covers.openlibrary.org", pathname: "/b/id/**" }], minimumCacheTTL: 60 * 60 * 24 * 30 },
   async headers() {
     return [
       {

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Botao } from "@/componentes/Botao";
 import { Icone } from "@/componentes/Icones";
@@ -8,7 +7,6 @@ import { Confirmar } from "../../Confirmar";
 import { GradeLivros } from "../../GradeLivros";
 import { apagarPasta } from "../../livros-acoes";
 
-export const metadata: Metadata = { title: "Pasta" };
 
 export default async function PaginaPasta({ params }: PageProps<"/estante/[pasta]">) {
   const { pasta: id } = await params;

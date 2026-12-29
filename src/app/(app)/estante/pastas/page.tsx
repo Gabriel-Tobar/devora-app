@@ -1,10 +1,8 @@
-import type { Metadata } from "next";
 import { Botao } from "@/componentes/Botao";
 import { Icone } from "@/componentes/Icones";
 import { buscarPerfil, listarPastas } from "@/lib/livros/dados";
 import { EditarPastas } from "./EditarPastas";
 
-export const metadata: Metadata = { title: "Editar pastas" };
 
 export default async function PaginaPastas() {
   const [pastas, { fixas }] = await Promise.all([listarPastas(), buscarPerfil()]);

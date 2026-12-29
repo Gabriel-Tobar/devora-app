@@ -25,22 +25,140 @@ async function deslizar(e: HTMLElement, ate: number) {
   await anima.finished.catch(() => {});
 }
 
-export class MotorEpub implements Motor {
+/** O que EPUB e PDF têm em comum: achar, marcar e grifar texto na página. */
+export abstract class MotorComTexto implements Motor {
+  protected abstract get raiz(): HTMLElement;
+  protected capitulo = 0; // no PDF, a página
+  protected nos: { no: Text; ini: number }[] = [];
+  protected tamanho = 0;
+  private grifos: GrifoNaTela[] = [];
+
+  abstract abrir(posicao: string | null): Promise<void>;
+  abstract virar(sentido: 1 | -1): Promise<boolean>;
+  abstract arrastar(dx: number): void;
+  abstract soltar(): Promise<void>;
+  abstract refazer(): Promise<void>;
+  /** Onde procurar a frase: o parágrafo ou, no PDF, a página inteira. */
+  protected abstract blocoDe(alvo: Element): Element | null;
+
+  get temTexto() { return this.tamanho > 0; }
+
+  protected mapear() {
+    this.nos = [];
+    this.tamanho = 0;
+    const passeio = document.createTreeWalker(this.raiz, NodeFilter.SHOW_TEXT);
+    while (passeio.nextNode()) {
+      const no = passeio.currentNode as Text;
+      this.nos.push({ no, ini: this.tamanho });
+      this.tamanho += no.length;
+    }
+  }
+
+  destruir() {
+    [...CORES_GRIFO.keys()].forEach((i) => CSS.highlights?.delete(`grifo-${i}`));
+    CSS.highlights?.delete("selecao");
+  }
+
+  private acharNo(letra: number) {
+    let [a, b] = [0, this.nos.length - 1];
+    while (a < b) { const m = (a + b + 1) >> 1; if (this.nos[m].ini <= letra) a = m; else b = m - 1; }
+    return this.nos[a];
+  }
+
+  protected faixaDeTexto(ini: number, fim: number) {
+    const r = document.createRange();
+    const [a, b] = [this.acharNo(ini), this.acharNo(Math.max(ini, fim - 1))];
+    r.setStart(a.no, Math.min(a.no.length, ini - a.ini));
+    r.setEnd(b.no, Math.min(b.no.length, fim - b.ini));
+    return r;
+  }
+
+  definirGrifos(grifos: GrifoNaTela[]) { this.grifos = grifos; this.pintar(); }
+
+  protected pintar() {
+    if (!CSS.highlights || !this.tamanho) return;
+    CORES_GRIFO.forEach(([cor], i) => {
+      const faixas = this.grifos.filter((g) => g.cor === cor).map((g) => lerTrecho(g.posicao))
+        .filter((t) => t !== null && t.capitulo === this.capitulo && t.ini < this.tamanho)
+        .map((t) => this.faixaDeTexto(t!.ini, Math.min(this.tamanho, t!.fim)));
+      CSS.highlights.set(`grifo-${i}`, new Highlight(...faixas));
+    });
+  }
+
+  marcar(t: Trecho | null) {
+    if (!CSS.highlights) return;
+    if (t && t.capitulo === this.capitulo) CSS.highlights.set("selecao", new Highlight(this.faixaDeTexto(t.ini, t.fim)));
+    else CSS.highlights.delete("selecao");
+  }
+
+  private letraEm(x: number, y: number): { letra: number; nos: { no: Text; ini: number }[] } | null {
+    const alvo = document.elementsFromPoint(x, y).find((e) => this.raiz.contains(e) && e !== this.raiz);
+    const bloco = alvo && this.blocoDe(alvo);
+    if (!bloco || !this.raiz.contains(bloco)) return null;
+    const nos = this.nos.filter(({ no }) => bloco.contains(no));
+    for (const { no, ini } of nos) {
+      const r = document.createRange();
+      r.selectNodeContents(no);
+      if (![...r.getClientRects()].some((c) => y >= c.top - 6 && y <= c.bottom + 6)) continue;
+      for (let i = 0; i < no.length; i++) {
+        r.setStart(no, i); r.setEnd(no, i + 1);
+        const c = r.getBoundingClientRect();
+        if (x >= c.left && x <= c.right && y >= c.top - 6 && y <= c.bottom + 6) return { letra: ini + i, nos };
+      }
+    }
+    return null;
+  }
+
+  /** O que está embaixo do dedo: um grifo que já existe ou a frase. */
+  segurar(x: number, y: number): { trecho: Trecho; grifo?: GrifoNaTela } | null {
+    const achado = this.letraEm(x, y);
+    if (!achado) return null;
+    for (const grifo of this.grifos) {
+      const t = lerTrecho(grifo.posicao);
+      if (t?.capitulo === this.capitulo && achado.letra >= t.ini && achado.letra < t.fim) return { trecho: t, grifo };
+    }
+    const inicio = achado.nos[0].ini;
+    const [ini, fim] = fraseEm(achado.nos.map(({ no }) => no.data).join(""), achado.letra - inicio);
+    return fim > ini ? { trecho: { capitulo: this.capitulo, ini: inicio + ini, fim: inicio + fim } } : null;
+  }
+
+  ajustar(t: Trecho, ponta: "ini" | "fim", sentido: 1 | -1): Trecho {
+    const palavras = this.nos.flatMap(({ no, ini }) =>
+      [...no.data.matchAll(/\S+/g)].map((m) => [ini + m.index, ini + m.index + m[0].length] as [number, number]));
+    const novo = { ...t, [ponta]: moverPalavra(palavras, t[ponta], ponta, sentido) };
+    return novo.fim > novo.ini ? novo : t;
+  }
+
+  textoDe(t: Trecho) {
+    let texto = "", antes: Element | null = null;
+    for (const { no, ini } of this.nos) {
+      const parte = no.data.slice(Math.max(0, t.ini - ini), Math.max(0, t.fim - ini));
+      if (!parte) continue;
+      const bloco = no.parentElement!.closest("p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dd, dt, div");
+      texto += (antes && bloco !== antes ? " " : "") + parte;
+      antes = bloco;
+    }
+    // Palavra partida no fim da linha do PDF volta a ser uma só.
+    return texto.replace(/(\p{Ll})-\n(?=\p{Ll})/gu, "$1").replace(/\s+/g, " ").trim();
+  }
+}
+
+export class MotorEpub extends MotorComTexto {
   private faixa = document.createElement("div");
   private atual: Capitulo | null = null;
-  private capitulo = 0;
   private pagina = 0;
   private paginas = 1;
   private passo = 1;
   /** Letra que marca o lugar. Só muda quando a pessoa vira a página. */
   private letra = 0;
-  private nos: { no: Text; ini: number }[] = [];
-  private tamanho = 0;
   private ocupado = false;
   private vez = 0;
-  private grifos: GrifoNaTela[] = [];
+
+  protected get raiz() { return this.faixa; }
+  protected blocoDe(alvo: Element) { return alvo.closest("p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dd, dt, figcaption, pre, div"); }
 
   constructor(private palco: HTMLElement, private livro: LivroEpub, private totalPaginas: number, private aoMudar: (v: Vista) => void) {
+    super();
     this.faixa.className = "leitor-texto";
     palco.replaceChildren(this.faixa);
   }
@@ -65,14 +183,7 @@ export class MotorEpub implements Motor {
     this.atual?.liberar();
     this.atual = novo;
     this.capitulo = i;
-    this.nos = [];
-    this.tamanho = 0;
-    const passeio = document.createTreeWalker(this.faixa, NodeFilter.SHOW_TEXT);
-    while (passeio.nextNode()) {
-      const no = passeio.currentNode as Text;
-      this.nos.push({ no, ini: this.tamanho });
-      this.tamanho += no.length;
-    }
+    this.mapear();
     await Promise.all(novo.imagens.map((img) => img.decode().catch(() => img.remove())));
     this.medir();
     await document.fonts.ready; // a medida só vale com a fonte certa
@@ -101,20 +212,6 @@ export class MotorEpub implements Motor {
     const parte = this.tamanho ? this.letra / this.tamanho : 0;
     const progresso = fim ? 1 : progressoDoLivro(this.livro.pesos, this.capitulo, parte);
     this.aoMudar({ posicao: `${this.capitulo}:${this.letra}`, progresso, pagina: paginaDoProgresso(progresso, this.totalPaginas), total: this.totalPaginas });
-  }
-
-  private acharNo(letra: number) {
-    let [a, b] = [0, this.nos.length - 1];
-    while (a < b) { const m = (a + b + 1) >> 1; if (this.nos[m].ini <= letra) a = m; else b = m - 1; }
-    return this.nos[a];
-  }
-
-  private faixaDeTexto(ini: number, fim: number) {
-    const r = document.createRange();
-    const [a, b] = [this.acharNo(ini), this.acharNo(Math.max(ini, fim - 1))];
-    r.setStart(a.no, Math.min(a.no.length, ini - a.ini));
-    r.setEnd(b.no, Math.min(b.no.length, fim - b.ini));
-    return r;
   }
 
   private paginaDaLetra(letra: number): number {
@@ -178,92 +275,31 @@ export class MotorEpub implements Motor {
     this.vez++;
     this.atual?.liberar();
     this.faixa.remove();
-    [...CORES_GRIFO.keys()].forEach((i) => CSS.highlights?.delete(`grifo-${i}`));
-    CSS.highlights?.delete("selecao");
+    super.destruir();
   }
 
-  // Grifos ---------------------------------------------------------------------
-
-  definirGrifos(grifos: GrifoNaTela[]) { this.grifos = grifos; this.pintar(); }
-
-  private pintar() {
-    if (!CSS.highlights || !this.tamanho) return;
-    CORES_GRIFO.forEach(([cor], i) => {
-      const faixas = this.grifos.filter((g) => g.cor === cor).map((g) => lerTrecho(g.posicao))
-        .filter((t) => t !== null && t.capitulo === this.capitulo && t.ini < this.tamanho)
-        .map((t) => this.faixaDeTexto(t!.ini, Math.min(this.tamanho, t!.fim)));
-      CSS.highlights.set(`grifo-${i}`, new Highlight(...faixas));
-    });
-  }
-
-  marcar(t: Trecho | null) {
-    if (!CSS.highlights) return;
-    if (t && t.capitulo === this.capitulo) CSS.highlights.set("selecao", new Highlight(this.faixaDeTexto(t.ini, t.fim)));
-    else CSS.highlights.delete("selecao");
-  }
-
-  private letraEm(x: number, y: number): { letra: number; nos: { no: Text; ini: number }[] } | null {
-    const alvo = document.elementsFromPoint(x, y).find((e) => this.faixa.contains(e) && e !== this.faixa);
-    const bloco = alvo?.closest("p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dd, dt, figcaption, pre, div");
-    if (!bloco || !this.faixa.contains(bloco)) return null;
-    const nos = this.nos.filter(({ no }) => bloco.contains(no));
-    for (const { no, ini } of nos) {
-      const r = document.createRange();
-      r.selectNodeContents(no);
-      if (![...r.getClientRects()].some((c) => y >= c.top - 6 && y <= c.bottom + 6)) continue;
-      for (let i = 0; i < no.length; i++) {
-        r.setStart(no, i); r.setEnd(no, i + 1);
-        const c = r.getBoundingClientRect();
-        if (x >= c.left && x <= c.right && y >= c.top - 6 && y <= c.bottom + 6) return { letra: ini + i, nos };
-      }
-    }
-    return null;
-  }
-
-  /** O que está embaixo do dedo: um grifo que já existe ou a frase. */
-  segurar(x: number, y: number): { trecho: Trecho; grifo?: GrifoNaTela } | null {
-    const achado = this.letraEm(x, y);
-    if (!achado) return null;
-    for (const grifo of this.grifos) {
-      const t = lerTrecho(grifo.posicao);
-      if (t?.capitulo === this.capitulo && achado.letra >= t.ini && achado.letra < t.fim) return { trecho: t, grifo };
-    }
-    const inicio = achado.nos[0].ini;
-    const [ini, fim] = fraseEm(achado.nos.map(({ no }) => no.data).join(""), achado.letra - inicio);
-    return fim > ini ? { trecho: { capitulo: this.capitulo, ini: inicio + ini, fim: inicio + fim } } : null;
-  }
-
-  ajustar(t: Trecho, ponta: "ini" | "fim", sentido: 1 | -1): Trecho {
-    const palavras = this.nos.flatMap(({ no, ini }) =>
-      [...no.data.matchAll(/\S+/g)].map((m) => [ini + m.index, ini + m.index + m[0].length] as [number, number]));
-    const novo = { ...t, [ponta]: moverPalavra(palavras, t[ponta], ponta, sentido) };
-    return novo.fim > novo.ini ? novo : t;
-  }
-
-  textoDe(t: Trecho) {
-    let texto = "", antes: Element | null = null;
-    for (const { no, ini } of this.nos) {
-      const parte = no.data.slice(Math.max(0, t.ini - ini), Math.max(0, t.fim - ini));
-      if (!parte) continue;
-      const bloco = no.parentElement!.closest("p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dd, dt, div");
-      texto += (antes && bloco !== antes ? " " : "") + parte;
-      antes = bloco;
-    }
-    return texto.replace(/\s+/g, " ").trim();
-  }
 }
 
 type DocPdf = Awaited<ReturnType<Awaited<ReturnType<typeof carregarPdfjs>>["getDocument"]>["promise"]>;
+type PaginaPdf = Awaited<ReturnType<DocPdf["getPage"]>>;
 
-export class MotorPdf implements Motor {
+export class MotorPdf extends MotorComTexto {
   zoom = 1;
   private folha = document.createElement("div");
+  /** O texto do PDF, transparente e por cima do desenho. */
+  private camada = document.createElement("div");
+  private pinca: { x: number; y: number; fx: number; fy: number } | null = null;
+
+  protected get raiz() { return this.camada; }
+  protected blocoDe() { return this.camada; }
+
   private pagina = 1;
   private vez = 0;
   private ocupado = false;
   private tarefa: { cancel(): void } | null = null;
 
   constructor(private palco: HTMLElement, private doc: DocPdf, private fechar: () => void, private aoMudar: (v: Vista) => void) {
+    super();
     this.folha.className = "leitor-folha";
     palco.replaceChildren(this.folha);
   }
@@ -297,7 +333,53 @@ export class MotorPdf implements Motor {
     const tarefa = pagina.render({ canvas, viewport });
     this.tarefa = tarefa;
     try { await tarefa.promise; } catch (e) { if (vez === this.vez) throw e; return; }
-    if (vez === this.vez) this.folha.replaceChildren(canvas);
+    if (vez !== this.vez) return;
+    const papel = document.createElement("div");
+    papel.className = "leitor-papel";
+    const camada = document.createElement("div");
+    camada.className = "leitor-camada";
+    camada.style.setProperty("--total-scale-factor", String(cabe));
+    papel.append(canvas, camada);
+    this.folha.replaceChildren(papel);
+    this.camada = camada;
+    this.capitulo = this.pagina;
+    this.mapear();
+    // O desenho já está na tela; o texto para grifar chega logo depois.
+    this.escrever(pagina, camada, cabe, vez).catch(() => {});
+  }
+
+  private async escrever(pagina: PaginaPdf, camada: HTMLElement, escala: number, vez: number) {
+    const [{ TextLayer }, textContentSource] = await Promise.all([carregarPdfjs(), pagina.getTextContent()]);
+    if (vez !== this.vez) return;
+    await new TextLayer({ textContentSource, container: camada, viewport: pagina.getViewport({ scale: escala }) }).render();
+    if (vez !== this.vez) return;
+    // Fim de linha conta como espaço, senão as palavras grudam.
+    camada.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
+    this.mapear();
+    this.pintar();
+  }
+
+  /** Enquanto os dedos se mexem, só estica o que já está na tela. */
+  pincar(fator: number, x: number, y: number) {
+    const papel = this.folha.firstElementChild;
+    if (!papel || this.ocupado) return;
+    if (!this.pinca) {
+      const [r, f] = [papel.getBoundingClientRect(), this.folha.getBoundingClientRect()];
+      this.pinca = { x, y, fx: (x - r.left) / r.width, fy: (y - r.top) / r.height };
+      this.folha.style.transformOrigin = `${x - f.left}px ${y - f.top}px`;
+    }
+    this.folha.style.transform = `translate(${x - this.pinca.x}px, ${y - this.pinca.y}px) scale(${fator})`;
+  }
+
+  /** Soltou: redesenha nítido, com o mesmo ponto embaixo dos dedos. */
+  async aproximar(zoom: number, x: number, y: number) {
+    const p = this.pinca;
+    this.pinca = null;
+    this.zoom = zoom;
+    await this.desenhar();
+    this.folha.style.transform = this.folha.style.transformOrigin = "";
+    const r = this.folha.firstElementChild?.getBoundingClientRect();
+    if (p && r) this.palco.scrollBy(r.left + p.fx * r.width - x, r.top + p.fy * r.height - y);
   }
 
   async virar(sentido: 1 | -1) {
@@ -321,5 +403,5 @@ export class MotorPdf implements Motor {
   arrastar(dx: number) { if (!this.ocupado) this.folha.style.transform = `translateX(${dx}px)`; }
   async soltar() { await deslizar(this.folha, 0); this.folha.style.transform = ""; }
   async refazer() { if (!this.ocupado) await this.desenhar(); }
-  destruir() { this.vez++; this.tarefa?.cancel(); this.folha.remove(); this.fechar(); }
+  destruir() { this.vez++; this.tarefa?.cancel(); this.folha.remove(); this.fechar(); super.destruir(); }
 }

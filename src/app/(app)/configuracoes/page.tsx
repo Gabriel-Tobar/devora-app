@@ -1,18 +1,17 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/componentes/Avatar";
 import { Botao } from "@/componentes/Botao";
 import { Icone } from "@/componentes/Icones";
 import { Logo } from "@/componentes/Logo";
+import { Selo } from "@/componentes/Selo";
 import { lerPreferencias } from "@/lib/leitor";
-import { buscarPerfil } from "@/lib/livros/dados";
+import { buscarPassos, buscarPerfil } from "@/lib/livros/dados";
 import { sair } from "../perfil/acoes";
 import { AjustesLeitor } from "./AjustesLeitor";
 
-export const metadata: Metadata = { title: "Configurações" };
 
 export default async function PaginaConfiguracoes() {
-  const { nome, email, foto, preferencias } = await buscarPerfil();
+  const [{ nome, email, foto, preferencias }, { verificado }] = await Promise.all([buscarPerfil(), buscarPassos()]);
   return (
     <div className="secoes estreito">
       <header className="topo">
@@ -21,7 +20,7 @@ export default async function PaginaConfiguracoes() {
       </header>
       <Link href="/perfil" className="cartao conta">
         <Avatar nome={nome || email} foto={foto} tamanho={56} />
-        <span><strong>{nome || "Sem nome"}</strong><span className="secundario">Trocar foto e nome</span></span>
+        <span><strong className="nome-selo">{nome || "Sem nome"}{verificado && <Selo />}</strong><span className="secundario">Trocar foto e nome</span></span>
       </Link>
       <AjustesLeitor inicial={lerPreferencias(preferencias)} />
       <section className="cartao pilha">
@@ -29,7 +28,12 @@ export default async function PaginaConfiguracoes() {
         <p className="secundario">Perdeu um aparelho ou entrou em um que não é seu? Encerre todas as sessões, inclusive esta.</p>
         <form action={sair.bind(null, "global")}><Botao variante="contorno" type="submit">Sair de todos os aparelhos</Botao></form>
       </section>
-      <footer><Logo largura={96} /></footer>
+      <footer className="creditos">
+        <Logo largura={96} />
+        <p>© 2026 Devora. Todos os direitos reservados.</p>
+        <p className="secundario">Os livros e as capas pertencem aos seus autores e editoras. Capas das dicas: Open Library.</p>
+        <p><strong>Created by Gabriel Tobar</strong></p>
+      </footer>
     </div>
   );
 }

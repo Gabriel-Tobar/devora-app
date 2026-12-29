@@ -1,10 +1,8 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Botao } from "@/componentes/Botao";
 import { listarLivros } from "@/lib/livros/dados";
 import { exigirConta } from "@/lib/supabase/servidor";
 
-export const metadata: Metadata = { title: "Trechos" };
 const FILTROS = [["tudo", "Tudo"], ["grifos", "Grifos"], ["anotacoes", "Anotações"]] as const;
 
 export default async function PaginaTrechos({ searchParams }: PageProps<"/trechos">) {

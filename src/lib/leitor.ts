@@ -1,6 +1,6 @@
 export type Preferencias = { tamanho: number; fundo: string; letra: string };
 export const PADRAO: Preferencias = { tamanho: 18, fundo: "#F6F5F2", letra: "#141414" };
-export const TAMANHO = { min: 14, max: 30, passo: 2 };
+export const TAMANHO = { min: 14, max: 40, passo: 2 };
 export const FUNDOS = [["#F6F5F2", "Claro"], ["#FFFFFF", "Branco"], ["#DEDBD5", "Areia"], ["#141414", "Preto"]] as const;
 export const LETRAS = [["#141414", "Preta"], ["#5E5B57", "Cinza"], ["#FF5A1F", "Laranja"], ["#F6F5F2", "Clara"]] as const;
 
@@ -30,5 +30,10 @@ export function contraste(a: string, b: string) {
   return (x + 0.05) / (y + 0.05);
 }
 
-export const CORES_GRIFO = [["#FF9A6E", "Laranja"], ["#FFD9C7", "Pêssego"], ["#D2CEC7", "Cinza"]] as const;
+/** A ordem casa com ::highlight(grifo-N) em globals.css e as cores com a regra da tabela highlights. */
+export const CORES_GRIFO = [
+  ["#FF9A6E", "Laranja"], ["#FFD9C7", "Pêssego"], ["#D2CEC7", "Cinza"], ["#FFE066", "Amarelo"], ["#A8E6A1", "Verde"], ["#9FD3FF", "Azul"], ["#FFB3D1", "Rosa"],
+] as const;
+/** Pêssego e cinza seguem valendo em grifos antigos; para escolher, só cores bem diferentes entre si. */
+export const PARA_GRIFAR = CORES_GRIFO.filter(([, nome]) => nome !== "Pêssego" && nome !== "Cinza");
 export const CORES: string[] = CORES_GRIFO.map(([c]) => c);

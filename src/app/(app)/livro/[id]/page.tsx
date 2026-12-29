@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Barra } from "@/componentes/Barra";
 import { Botao } from "@/componentes/Botao";
@@ -9,7 +8,6 @@ import { abreNoLeitor, ehUuid, STATUS } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
 import { Anotar, Nota, Terminar } from "./Interacoes";
 
-export const metadata: Metadata = { title: "Livro" };
 
 export default async function PaginaLivro({ params }: PageProps<"/livro/[id]">) {
   const { id } = await params;

@@ -23,6 +23,7 @@ describe("posição e trecho", () => {
   it("acha a frase", () => {
     const t = "Uma frase. Outra frase aqui. Fim.";
     expect(t.slice(...fraseEm(t, 14))).toBe("Outra frase aqui.");
+    expect(fraseEm("Uma frase\nem duas linhas. Outra.", 2)).toEqual([0, 25]);
   });
   it("move uma palavra e para na ponta", () => {
     const p: [number, number][] = [[0, 3], [4, 9], [10, 12]];

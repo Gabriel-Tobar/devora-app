@@ -33,9 +33,9 @@ export function tempoDeLeitura(paginas: number) {
   return min < 60 ? `${min} min` : `${Math.round(min / 60)} h`;
 }
 
-/** Frase em volta de uma letra do texto. */
+/** Frase em volta de uma letra do texto. Quebra de linha no meio não encerra a frase. */
 export function fraseEm(texto: string, i: number): [number, number] {
-  for (const f of new Intl.Segmenter("pt-BR", { granularity: "sentence" }).segment(texto)) {
+  for (const f of new Intl.Segmenter("pt-BR", { granularity: "sentence" }).segment(texto.replace(/\s/g, " "))) {
     const fim = f.index + f.segment.length;
     if (i < fim) return [f.index + (f.segment.length - f.segment.trimStart().length), f.index + f.segment.trimEnd().length];
   }

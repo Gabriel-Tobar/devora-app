@@ -7,7 +7,7 @@ import "./globals.css";
 export default function ErroGeral({ retry }: { error: unknown; retry: () => void }) {
   return (
     <html lang="pt-BR" style={{ "--fonte-interface": "system-ui" } as React.CSSProperties}>
-      <body><title>Algo deu errado | Devora</title><Falha tentar={retry} /></body>
+      <body><title>DEVORA</title><Falha tentar={retry} /></body>
     </html>
   );
 }

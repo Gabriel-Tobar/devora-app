@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { lerPreferencias } from "@/lib/leitor";
 import { buscarLivro, buscarPerfil } from "@/lib/livros/dados";
@@ -6,7 +5,6 @@ import { abreNoLeitor, ehUuid } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
 import { Leitor } from "./Leitor";
 
-export const metadata: Metadata = { title: "Leitura" };
 
 export default async function PaginaLer({ params }: PageProps<"/livro/[id]/ler">) {
   const { id } = await params;

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MODELOS } from "@/componentes/Capa";
-import { CATALOGO } from "@/lib/dicas/catalogo";
+import { CATALOGO, enderecoDaCapa } from "@/lib/dicas/catalogo";
 import { aoMudarStatus, ehFixa, FORMATOS, juntarEtiquetas, lerFixas, oQueFalta, STATUS, textoFalta, type CamposLivro, type Formato } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
 
@@ -131,6 +131,20 @@ export async function apagarLivro(id: string): Promise<Resposta> {
 }
 
 /** Os três botões da recomendação. A resposta fica guardada e já aparece outra. */
+/** Guarda uma cópia da capa oficial no balde da pessoa. Se não der, o livro entra com a capa pronta. */
+async function copiarCapa(imagem: number) {
+  const { supabase, id } = await exigirConta();
+  try {
+    const r = await fetch(enderecoDaCapa(imagem), { signal: AbortSignal.timeout(6000), cache: "no-store" });
+    if (!r.ok || !r.headers.get("content-type")?.startsWith("image/jpeg")) return null;
+    const dados = await r.arrayBuffer();
+    if (dados.byteLength > 3 * 1024 * 1024) return null;
+    const caminho = `${id}/${crypto.randomUUID()}.jpg`;
+    const { error } = await supabase.storage.from("capas").upload(caminho, dados, { contentType: "image/jpeg" });
+    return error ? null : caminho;
+  } catch { return null; }
+}
+
 export async function responderIndicacao(titulo: string, resposta: "quero" | "ja_li" | "nao_curti"): Promise<Resposta> {
   const i = CATALOGO.find((c) => c.titulo === titulo);
   if (!i || !["quero", "ja_li", "nao_curti"].includes(resposta)) return FALHOU;
@@ -139,11 +153,15 @@ export async function responderIndicacao(titulo: string, resposta: "quero" | "ja
   if (resposta !== "nao_curti") {
     const { data: tem } = await supabase.from("books").select("id").eq("titulo", i.titulo).limit(1);
     if (!tem?.length) {
+      const capa_path = await copiarCapa(i.imagem);
       const { error } = await supabase.from("books").insert({
-        titulo: i.titulo, autor: i.autor, genero: i.genero, capa_modelo: i.capa,
+        titulo: i.titulo, autor: i.autor, genero: i.genero, capa_modelo: i.capa, capa_path,
         ...(resposta === "ja_li" ? { status: "devorado" as const, progresso: 100, iniciado_em: agora, concluido_em: agora } : {}),
       });
-      if (error) return FALHOU;
+      if (error) {
+        if (capa_path) await supabase.storage.from("capas").remove([capa_path]);
+        return FALHOU;
+      }
     }
   }
   const { error } = await supabase.from("recommendations")

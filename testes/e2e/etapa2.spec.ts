@@ -125,7 +125,7 @@ test("foto de perfil e ajustes de leitura ficam salvos", async ({ page }) => {
   await page.getByRole("button", { name: "Tirar foto" }).click();
   await expect(page.getByText("Foto removida.")).toBeVisible();
 
-  await page.locator(".conteudo").getByRole("link", { name: "Configurações" }).click();
+  await page.getByRole("link", { name: "Configurações" }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "Aumentar texto" }).click();
   await page.getByRole("button", { name: "Fundo: Preto" }).click();
   await expect(page.getByText("cores são parecidas")).toBeVisible();

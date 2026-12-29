@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { buscarLivro, etiquetasUsadas, listarPastas } from "@/lib/livros/dados";
 import { ehUuid } from "@/lib/livros/regras";
@@ -6,7 +5,6 @@ import { Confirmar } from "../../../Confirmar";
 import { apagarLivro } from "../../../livros-acoes";
 import { Editar } from "./Editar";
 
-export const metadata: Metadata = { title: "Editar livro" };
 
 export default async function PaginaEditar({ params }: PageProps<"/livro/[id]/editar">) {
   const { id } = await params;

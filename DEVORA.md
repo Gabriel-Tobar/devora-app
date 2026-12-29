@@ -50,7 +50,7 @@ Antes de instalar, confira a documentação atual, a licença e o estado de manu
 
 - Sobre laranja, texto e destaque são **brancos** (decisão do Gabriel em 29/12/2026). O contraste é de cerca de 3:1, então usar peso 500 ou mais e evitar letra pequena.
 - As únicas outras cores do app vêm das capas dos livros e das cores que a pessoa escolher no leitor.
-- Grifos: `#FF9A6E`, `#FFD9C7` e `#D2CEC7`.
+- Grifos: laranja `#FF9A6E`, amarelo `#FFE066`, verde `#A8E6A1`, azul `#9FD3FF` e rosa `#FFB3D1`. Pêssego `#FFD9C7` e cinza `#D2CEC7` só continuam valendo em grifos antigos.
 
 ### Tipografia
 - **Poppins** na interface: 600 em títulos, 500 e 400 no resto.
@@ -69,6 +69,7 @@ Antes de instalar, confira a documentação atual, a licença e o estado de manu
 | Ícone redondo | branco | preto | laranja | branco |
 | Texto | transparente | preto | laranja | branco |
 
+- A tabela vale para o mouse. **No toque**, as bolhas usam um tom do próprio fundo (laranja mais escuro sobre laranja, pêssego sobre branco) e a cor da letra não muda. O item ativo troca fundo e letra no mesmo instante. Assim nunca fica preto no laranja nem branco no branco.
 - A cor de preenchimento nunca pode ser igual à do fundo atrás do botão.
 - Respeitar `prefers-reduced-motion`.
 
@@ -82,7 +83,7 @@ Antes de instalar, confira a documentação atual, a licença e o estado de manu
 ### Mordida
 A mordida é a marca do app. Aparece na **logo, na abertura, no login, no carregamento e na ponta da barra de progresso**. **Nunca nas capas dos livros.**
 
-Os traços da logo ficam em `src/componentes/logo-tracos.ts`. O ícone do app é o "O" mordido (`src/app/icon.svg`).
+Os traços da logo ficam em `src/componentes/logo-tracos.ts`. O ícone do app e da aba é o **D** da logo, branco sobre laranja (`src/app/icon.svg`). O título da aba é sempre só **DEVORA**.
 
 ### Cor da capa conforme a leitura
 Na estante, nas pastas e na fila, a capa tem duas camadas: uma cinza e outra colorida por cima, recortada de baixo para cima na porcentagem lida: `clip-path: inset(calc(100% - var(--lido)) 0 0 0)`.
@@ -111,9 +112,11 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 - Cartão laranja com o livro em leitura: capa, título, página atual, progresso e "Continuar lendo". Sem saudação com o nome da pessoa.
 - Sem livro em leitura: "Qual vai ser o próximo?" com botão para adicionar um livro ou, se houver fila, ir para a estante.
 - Números (na estante, devorando, devorados, páginas lidas), primeiros passos e últimas anotações.
-- Logo e engrenagem de Configurações no topo, no celular e no tablet.
+- Quem completa os quatro primeiros passos ganha o **selo de verificado**, que aparece no Perfil, em Configurações e no menu do laptop. O selo é para sempre (`profiles.verificado_em`).
 - Cartão **Próxima mordida** com a dica (seção 7).
 - **Na fila:** capas dos livros com esse status.
+
+**Topo no celular e no tablet.** Logo e engrenagem de Configurações em todas as seções, menos no leitor. **Configurações** termina com os direitos autorais e "Created by Gabriel Tobar".
 
 **Estante**
 - Abre mostrando **pastas**, não livros. Cada pasta mostra até três capas, nome e quantidade.
@@ -151,14 +154,15 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 - **Tocar na página** esconde tudo e deixa só o texto. Tocar de novo traz a barra de cima e a de baixo.
 - Em cima: voltar, título, lápis e três pontinhos. Embaixo: só a barra de progresso e a página.
 - **Arrastar para a esquerda** avança a página. **Para a direita**, volta. A página acompanha o dedo. No laptop, há também setas nas laterais.
-- **Segurar uma frase** abre o painel de grifo, com três cores, Anotar e Tirar grifo. Na versão real, permitir também ajustar a seleção.
+- **Segurar uma frase** abre o painel de grifo, com cinco cores, Anotar e Tirar grifo, e ajuste do início e do fim, palavra por palavra. Funciona em EPUB e em PDF com texto.
+- **Dois dedos** aproximam: no PDF, até 500%, com o ponto entre os dedos parado; no EPUB, mudam o tamanho da letra e o texto se reorganiza.
 - **Três pontinhos:** tamanho do texto, cor do fundo e cor da letra, com opções prontas e cor livre. Guardar a preferência por pessoa.
 - **Lápis:** anotação rápida, que vai para as anotações do livro com a página atual.
 - Funciona em pé e deitado. Com a tela deitada, o texto usa duas colunas.
 - Toque, arrasto e toque longo não podem se confundir. Valores já testados: 8 px de movimento cancela o toque longo, 60 px vira a página e o toque longo dispara em 450 ms.
 
 **Limites por formato**
-- PDF: cor da letra e tamanho do texto não mudam, só o zoom. Grifo só quando há texto selecionável, não em página escaneada.
+- PDF: cor da letra e tamanho do texto não mudam, só o zoom. Grifo só quando há texto na página; em página escaneada, o app avisa que é uma imagem.
 - CBZ: as páginas são imagens, então não há grifo nem ajuste de letra. Anotação funciona.
 - Nesses casos, esconder os controles que não se aplicam.
 
@@ -170,7 +174,7 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 
 ## 7. Próxima mordida (dica diária)
 
-- **Como está hoje:** a tela Hoje mostra um livro com gênero, tema, minirresumo e motivo, vindo de uma lista própria em `src/lib/dicas/catalogo.ts`. A escolha (`escolha.ts`) olha os gêneros da estante, as notas e as respostas. Ainda sem IA, sem Google Books e sem notificação: isso é a etapa 6.
+- **Como está hoje:** a tela Hoje mostra um livro com gênero, tema, minirresumo e motivo, vindo de uma lista própria em `src/lib/dicas/catalogo.ts`. A escolha (`escolha.ts`) só indica livros **dos gêneros que a pessoa tem na estante** (com a estante vazia, vale qualquer um) e pesa as notas e as respostas. A capa é a **oficial**, do Open Library, e passa pelo nosso servidor; se falhar, entra a capa pronta. Ao tocar em "Quero ler" ou "Já li", uma cópia vai para o balde da pessoa. Quando acabam os livros daqueles gêneros, o cartão avisa. Ainda sem IA, sem Google Books e sem notificação: isso é a etapa 6.
 - Ao lado aparecem a **Dica do dia** (sobre leitura) e, quando há grifos, **Para relembrar** (um grifo da própria pessoa por dia).
 - Uma dica por dia, **todos os dias**, mesmo com um livro em andamento. Chega por notificação e aparece na tela Hoje.
 - Baseada no que a pessoa está lendo, no que terminou, nas notas e nas respostas anteriores.
@@ -195,7 +199,7 @@ Todas as tabelas com `id`, `user_id` e `created_at`, salvo indicação.
 
 | Tabela | Campos |
 |---|---|
-| `profiles` | `id` (igual ao de `auth.users`), nome, foto_path, preferencias_leitor (jsonb) |
+| `profiles` | `id` (igual ao de `auth.users`), nome, foto_path, preferencias_leitor (jsonb), pastas_fixas (jsonb), verificado_em |
 | `folders` | nome |
 | `books` | folder_id (nulo), titulo, autor, genero, paginas (nulo), status, pagina_atual, posicao, progresso (0 a 100), nota (1 a 5, nulo), etiquetas (text[]), capa_path, capa_modelo, arquivo_path (nulo), formato, iniciado_em, concluido_em |
 | `highlights` | book_id, texto, cor, posicao, pagina |

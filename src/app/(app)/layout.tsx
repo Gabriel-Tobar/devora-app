@@ -1,16 +1,27 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { Botao } from "@/componentes/Botao";
 import { Carregamento } from "@/componentes/Carregamento";
+import { Icone } from "@/componentes/Icones";
+import { Logo } from "@/componentes/Logo";
 import { SemInternet } from "@/componentes/SemInternet";
 import { Menu } from "@/componentes/Menu";
-import { buscarPerfil } from "@/lib/livros/dados";
+import { buscarPassos, buscarPerfil } from "@/lib/livros/dados";
 
 async function Protegido({ children }: { children: React.ReactNode }) {
-  const { nome, email, foto } = await buscarPerfil();
+  const [{ nome, email, foto }, { verificado }] = await Promise.all([buscarPerfil(), buscarPassos()]);
   return (
     <div className="app">
-      <main className="conteudo">{children}</main>
+      <main className="conteudo">
+        {/* No laptop, a logo e as configurações já estão no menu lateral. */}
+        <div className="topo topo-app so-embaixo">
+          <Link href="/" aria-label="Devora, ir para Hoje"><Logo largura={128} /></Link>
+          <Botao href="/configuracoes" variante="icone" aria-label="Configurações"><Icone nome="configuracoes" /></Botao>
+        </div>
+        {children}
+      </main>
       <SemInternet />
-      <Menu nome={nome || email} foto={foto} />
+      <Menu nome={nome || email} foto={foto} verificado={verificado} />
     </div>
   );
 }
