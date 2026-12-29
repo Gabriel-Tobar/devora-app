@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { Avatar } from "@/componentes/Avatar";
 import { Botao } from "@/componentes/Botao";
+import { Elo } from "@/componentes/Elo";
 import { Icone } from "@/componentes/Icones";
-import { Selo } from "@/componentes/Selo";
 import { buscarPessoa, lerFeed } from "@/lib/comunidade/dados";
 import { desdeQuando, plural } from "@/lib/comunidade/regras";
 import { ehUuid } from "@/lib/livros/regras";
@@ -21,7 +21,8 @@ export default async function PaginaPessoa({ params }: PageProps<"/comunidade/pe
       </header>
       <section className="cartao sobre">
         <Avatar nome={p.nome} foto={p.foto} tamanho={112} />
-        <h1>{p.nome}{p.verificado && <> <Selo tamanho={26} /></>}</h1>
+        <div><h1>{p.nome}</h1><p className="secundario">@{p.arroba}</p></div>
+        <Elo xp={p.xp} dono={p.eu ? undefined : p.nome} />
         <p className={p.bio ? "sobre-bio" : "sobre-bio secundario"}>{p.bio || (p.eu ? "Sua bio está vazia. Conte o que você gosta de ler." : "Ainda não escreveu uma bio.")}</p>
         <p className="secundario sobre-dados"><span>{plural(p.publicacoes, "publicação", "publicações")}</span><span>Na Devora desde {desdeQuando(p.desde)}</span></p>
       </section>

@@ -80,4 +80,30 @@ describe("isolamento no Supabase de verdade", () => {
     const publica = await fetch(b.storage.from("livros").getPublicUrl(arquivoB).data.publicUrl);
     expect(publica.ok).toBe(false);
   });
+
+  it("publicação privada: A não vê o texto nem a imagem, e volta a ver quando fica pública", async () => {
+    const imagem = `${idB}/${crypto.randomUUID()}.jpg`, balde = (c: typeof a) => c.storage.from("publicacoes");
+    ok(await balde(b).upload(imagem, new Blob(["x"], { type: "image/jpeg" }), { contentType: "image/jpeg" }));
+    const p = ok(await b.from("posts").insert({ texto: "só minha", imagem_path: imagem, privado: true }).select("id").single()).id;
+    try {
+      const ver = async () => ok(await a.rpc("feed", { p_post: p })).length;
+      expect(await ver()).toBe(0);
+      expect((await balde(a).createSignedUrl(imagem, 60)).error).toBeTruthy();
+      expect((await a.from("posts").insert({ texto: "x", resposta_a: p })).error?.code).toBe("42501");
+      ok(await b.from("posts").update({ privado: false }).eq("id", p).select("id"));
+      expect(await ver()).toBe(1);
+      expect((await balde(a).createSignedUrl(imagem, 60)).error).toBeNull();
+      expect(ok(await a.from("posts").update({ texto: "invadido" }).eq("id", p).select("id"))).toEqual([]);
+      await balde(a).remove([imagem]);
+      expect((await balde(b).download(imagem)).error).toBeNull();
+    } finally {
+      await b.from("posts").delete().eq("id", p);
+      await balde(b).remove([imagem]);
+    }
+  });
+
+  it("XP: só o banco escreve", async () => {
+    expect((await a.from("membros").update({ xp: 9999 }).eq("id", idA)).error?.code).toBe("42501");
+    expect((await a.from("devoracoes").insert({ book_id: livroB, user_id: idA, chave: "x" })).error?.code).toBe("42501");
+  });
 });

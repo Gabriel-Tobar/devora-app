@@ -10,7 +10,7 @@ const VALIDADE = 60 * 60; // URLs assinadas valem uma hora
 const REUSO = 30 * 60 * 1000;
 // Com o mesmo endereço, o navegador não baixa a capa de novo a cada tela.
 // Só chega aqui caminho que a RLS já deixou a pessoa ler.
-type Balde = "capas" | "fotos";
+type Balde = "capas" | "fotos" | "publicacoes";
 const assinadas = new Map<string, { url: string; ate: number }>();
 
 export type LivroNaTela = Livro & { capaUrl: string | null };
@@ -46,11 +46,24 @@ export async function comCapas(livros: Livro[]): Promise<LivroNaTela[]> {
 export const propsCapa = (l: LivroNaTela) =>
   ({ titulo: l.titulo, autor: l.autor, modelo: comoModelo(l.capa_modelo), imagem: l.capaUrl });
 
+/** Depois deste tempo, o livro apagado não volta mais e os arquivos dele saem do Storage. */
+const PRAZO_DESFAZER = 60 * 60 * 1000;
+
+async function apagarDeVez(supabase: Awaited<ReturnType<typeof exigirConta>>["supabase"], livros: Livro[]) {
+  // A linha sai primeiro: se algo falhar depois, sobra no máximo um arquivo solto, nunca um livro quebrado.
+  const { data } = await supabase.from("books").delete().in("id", livros.map((l) => l.id)).not("apagado_em", "is", null).select("capa_path, arquivo_path");
+  const capas = data?.flatMap((l) => l.capa_path ?? []) ?? [], arquivos = data?.flatMap((l) => l.arquivo_path ?? []) ?? [];
+  if (capas.length) await supabase.storage.from("capas").remove(capas);
+  if (arquivos.length) await supabase.storage.from("livros").remove(arquivos);
+}
+
 export const listarLivros = cache(async () => {
   const { supabase } = await exigirConta();
   const { data, error } = await supabase.from("books").select("*").order("created_at", { ascending: false });
   if (error) throw new Error("Não foi possível carregar os livros.");
-  return comCapas(data);
+  const vencidos = data.filter((l) => l.apagado_em && Date.parse(l.apagado_em) < Date.now() - PRAZO_DESFAZER);
+  if (vencidos.length) after(() => apagarDeVez(supabase, vencidos));
+  return comCapas(data.filter((l) => !l.apagado_em));
 });
 
 export const listarPastas = cache(async () => {
@@ -64,23 +77,25 @@ export const etiquetasUsadas = async () => juntarEtiquetas((await listarLivros()
 
 export async function buscarLivro(id: string) {
   const { supabase } = await exigirConta();
-  const { data, error } = await supabase.from("books").select("*").eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("books").select("*").eq("id", id).is("apagado_em", null).maybeSingle();
   if (error) throw new Error("Não foi possível carregar o livro.");
   return data ? (await comCapas([data]))[0] : null;
 }
 
 export const buscarPerfil = cache(async () => {
   const { supabase, id, email } = await exigirConta();
-  const { data, error } = await supabase.from("profiles").select("nome, bio, foto_path, preferencias_leitor, pastas_fixas, verificado_em").eq("id", id).single();
-  if (error) throw new Error("Não foi possível carregar o perfil.");
+  const [{ data, error }, membro] = await Promise.all([
+    supabase.from("profiles").select("nome, bio, foto_path, preferencias_leitor, pastas_fixas, verificado_em").eq("id", id).single(),
+    supabase.from("membros").select("xp, arroba").eq("id", id).single()]);
+  if (error || membro.error) throw new Error("Não foi possível carregar o perfil.");
   const foto = data.foto_path ? (await assinar("fotos", [data.foto_path])).get(data.foto_path) ?? null : null;
-  return { id, email, nome: data.nome, bio: data.bio, foto, preferencias: data.preferencias_leitor, fixas: lerFixas(data.pastas_fixas), verificadoEm: data.verificado_em };
+  return { id, email, nome: data.nome, bio: data.bio, foto, preferencias: data.preferencias_leitor, fixas: lerFixas(data.pastas_fixas), comecou: Boolean(data.verificado_em), xp: membro.data.xp, arroba: membro.data.arroba };
 });
 
-/** Primeiros passos e selo. Quem completa os quatro fica verificado para sempre, mesmo que depois apague um livro. */
+/** Primeiros passos. Quem completa os quatro não vê mais a lista, mesmo que depois apague um livro. */
 export const buscarPassos = cache(async () => {
   const [perfil, { supabase, id }] = await Promise.all([buscarPerfil(), exigirConta()]);
-  if (perfil.verificadoEm) return { passos: [], verificado: true };
+  if (perfil.comecou) return [];
   const [livros, pastas] = await Promise.all([listarLivros(), listarPastas()]);
   const passos = [
     { feito: livros.length > 0, href: "/adicionar", nome: "Adicione seu primeiro livro", ajuda: "EPUB, PDF e outros formatos." },
@@ -88,7 +103,7 @@ export const buscarPassos = cache(async () => {
     { feito: Boolean(perfil.foto), href: "/perfil", nome: "Coloque uma foto", ajuda: "Ela aparece no menu e no perfil." },
     { feito: Object.keys(perfil.preferencias).length > 0, href: "/configuracoes", nome: "Ajuste a leitura", ajuda: "Tamanho do texto, fundo e cor da letra." },
   ];
-  const verificado = passos.every((p) => p.feito);
-  if (verificado) after(async () => { await supabase.from("profiles").update({ verificado_em: new Date().toISOString() }).eq("id", id).is("verificado_em", null); });
-  return { passos, verificado };
+  if (passos.some((p) => !p.feito)) return passos;
+  after(async () => { await supabase.from("profiles").update({ verificado_em: new Date().toISOString() }).eq("id", id).is("verificado_em", null); });
+  return [];
 });

@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "./Avatar";
 import { Botao } from "./Botao";
+import { Medalha } from "./Elo";
 import { Icone, type NomeIcone } from "./Icones";
 import { Logo } from "./Logo";
-import { Selo } from "./Selo";
+import { lerElo } from "@/lib/elos";
 
 type Aba = { rota: string; nome: string; icone: NomeIcone; filhas?: string };
 
@@ -20,7 +21,7 @@ const ABAS: Aba[] = [
 ];
 
 /** Embaixo e só com ícones no celular e no tablet; aberta na lateral no laptop. */
-export function Menu({ nome, foto, verificado }: { nome: string; foto: string | null; verificado: boolean }) {
+export function Menu({ nome, foto, xp }: { nome: string; foto: string | null; xp: number }) {
   const atual = usePathname();
   // O item acende no clique, sem esperar a tela chegar.
   const [indo, setIndo] = useState<{ de: string; para: string } | null>(null);
@@ -44,7 +45,7 @@ export function Menu({ nome, foto, verificado }: { nome: string; foto: string | 
       <div className="menu-pe so-laptop">
         {item({ rota: "/configuracoes", nome: "Configurações", icone: "configuracoes" })}
         <Link href="/perfil" className="menu-conta">
-          <Avatar nome={nome} foto={foto} tamanho={40} /><span className="menu-conta-nome">{nome}</span>{verificado && <Selo />}
+          <Avatar nome={nome} foto={foto} tamanho={40} /><span className="menu-conta-nome">{nome}</span><Medalha elo={lerElo(xp).elo} tamanho={22} nome />
         </Link>
       </div>
     </nav>

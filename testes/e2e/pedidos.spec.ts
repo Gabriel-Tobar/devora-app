@@ -59,7 +59,7 @@ test("cores no toque: branco no laranja e nunca branco no branco, também no iPh
   await page.addInitScript(() => localStorage.setItem("abertura", "nao"));
   await page.goto("/login");
   await page.getByLabel("E-mail").fill(conta("A").email);
-  await page.getByLabel("Senha").fill(conta("A").senha);
+  await page.getByLabel("Senha", { exact: true }).fill(conta("A").senha);
   await page.getByRole("button", { name: "Entrar" }).tap();
   await expect(page.getByRole("heading", { name: "Na fila" })).toBeVisible();
   await vigiar(page);
@@ -87,13 +87,11 @@ test("logo em todas as seções, aba só com DEVORA e créditos", async ({ page 
   await foto(page, "creditos");
 });
 
-test("completar os primeiros passos dá o selo, e ele fica", async ({ page }) => {
+test("completar os primeiros passos tira a lista de Hoje para sempre", async ({ page }) => {
   await abrirConta(page, minhaConta());
   await expect(page.getByRole("heading", { name: "Primeiros passos" })).toBeVisible();
-  const selo = page.locator(".conteudo").getByRole("img", { name: "Perfil verificado" });
   await page.goto("/perfil");
   await expect(page.getByText("Faltam 4 passos")).toBeVisible();
-  await expect(selo).toHaveCount(0);
   await page.locator('input[type="file"]').setInputFiles({ name: "eu.png", mimeType: "image/png", buffer: PNG });
   await expect(page.getByText("Foto atualizada.")).toBeVisible();
   await page.goto("/adicionar");
@@ -109,17 +107,91 @@ test("completar os primeiros passos dá o selo, e ele fica", async ({ page }) =>
   await page.getByRole("button", { name: "Aumentar texto" }).click();
   await page.getByRole("button", { name: "Salvar ajustes" }).click();
   await expect(page.getByText("Ajustes salvos.")).toBeVisible();
-  await expect(selo).toBeVisible();
   await page.goto("/perfil");
-  await expect(selo).toBeVisible();
-  await foto(page, "selo");
+  await expect(page.getByText(/passos? para começar/)).toHaveCount(0);
   await page.getByRole("button", { name: "Tirar foto" }).click();
   await expect(page.getByText("Foto removida.")).toBeVisible();
-  await page.reload();
-  await expect(selo).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Na fila" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Primeiros passos" })).toHaveCount(0);
+});
+
+test("terminar um livro dá 100 XP e muda o elo", async ({ page }) => {
+  await abrirConta(page, minhaConta());
+  const cartao = page.locator(".cartao-elo");
+  await expect(cartao).toContainText("Bronze");
+  await expect(cartao).toContainText("Faltam 100 XP para Prata: 1 livro");
+  await page.goto("/adicionar");
+  await page.locator('input[type="file"]').setInputFiles({ name: "iracema.pdf", mimeType: "application/pdf", buffer: pdf() });
+  await page.getByLabel("Gênero").fill("Romance");
+  await page.getByRole("button", { name: "Salvar livro" }).click();
+  await page.getByRole("button", { name: "Já terminei" }).click();
+  await expect(page.getByText("+100 XP")).toBeVisible();
+  await page.goto("/");
+  await expect(cartao).toContainText("Prata");
+  await foto(page, "hoje-elo", true);
+
+  // A janela abre na mesma tela, com o sistema inteiro, e o foco volta ao fechar.
+  await page.goto("/perfil");
+  const etiqueta = page.getByRole("button", { name: /Elo Prata/ });
+  await etiqueta.click();
+  const janela = page.getByRole("dialog", { name: "Mordômetro" });
+  await expect(janela).toContainText("0 de 200 XP");
+  await expect(janela.locator(".elos li")).toHaveText([/Bronze/, /Prata/, /Ouro/, /Platina/, /Diamante/, /Devorador/]);
+  await expect(janela.locator("[aria-current]")).toContainText("Prata");
+  await page.waitForTimeout(350);
+  await foto(page, "mordometro");
+  await page.keyboard.press("Escape");
+  await expect(janela).toHaveCount(0);
+  await expect(etiqueta).toBeFocused();
+  await expect(page).toHaveURL("/perfil");
+});
+
+test("estante: três pontos editam, mudam de pasta, excluem e desfazem", async ({ page }) => {
+  await abrirConta(page, minhaConta());
+  await page.goto("/estante?nova=1");
+  await page.getByLabel("Nome da pasta").fill("Praia");
+  await page.getByRole("button", { name: "Criar" }).click();
+  await expect(page).toHaveURL(/\/estante\/.+/);
+  await page.goto("/adicionar");
+  await page.locator('input[type="file"]').setInputFiles({ name: "iracema.pdf", mimeType: "application/pdf", buffer: pdf() });
+  await page.getByLabel("Gênero").fill("Romance");
+  await page.getByRole("button", { name: "Salvar livro" }).click();
+  await expect(page).toHaveURL(/\/livro\//);
+  await page.goto("/estante");
+  const pontos = page.getByRole("button", { name: "Opções de Iracema" }), livro = page.locator(".grade-livros li");
+  const abrir = async () => { await livro.first().scrollIntoViewIfNeeded(); await pontos.hover(); await expect(pontos).toHaveCSS("opacity", "1"); await pontos.click(); await expect(page.getByRole("menu")).toBeVisible(); };
+  await abrir();
+  await page.waitForTimeout(250);
+  await foto(page, "estante-menu");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(pontos).toBeFocused();
+
+  await abrir();
+  await page.getByRole("menuitem", { name: "Mudar de pasta" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Praia" }).click();
+  await expect(page.getByText("Iracema foi para Praia.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Praia.*1 livro/ })).toBeVisible();
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(page.getByText("Iracema saiu da pasta.")).toBeVisible();
+
+  await abrir();
+  await page.getByRole("menuitem", { name: "Excluir" }).click();
+  await page.waitForTimeout(350);
+  await foto(page, "estante-excluir");
+  await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+  await expect(livro).toHaveCount(1);
+  await abrir();
+  await page.getByRole("menuitem", { name: "Excluir" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Excluir", exact: true }).click();
+  await expect(livro).toHaveCount(0);
+  await foto(page, "estante-desfazer");
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(livro).toHaveCount(1);
+  await abrir();
+  await page.getByRole("menuitem", { name: "Editar" }).click();
+  await expect(page).toHaveURL(/\/editar$/);
 });
 
 test("próxima mordida mostra a capa oficial, segue o gênero e leva a capa para a estante", async ({ page }) => {

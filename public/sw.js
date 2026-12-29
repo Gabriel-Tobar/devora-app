@@ -1,6 +1,6 @@
 // Deixa a Devora instalável e abre uma tela própria quando não há internet.
 // Páginas e dados da pessoa nunca ficam guardados aqui: só arquivos públicos do app.
-const CACHE = "devora-1";
+const CACHE = "devora-2";
 const SEM_INTERNET = "/sem-internet.html";
 const ICONE = "/icones/192.png";
 const LIMITE = 200;

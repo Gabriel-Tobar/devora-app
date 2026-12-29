@@ -37,7 +37,7 @@ describe("comunidade", () => {
     await expect(como(ANA, "delete from membros")).rejects.toThrow(/permission denied/);
   });
 
-  it.each(["membros", "posts", "curtidas"])("%s: sem login, acesso negado", async (t) => {
+  it.each(["membros", "posts", "curtidas", "devoracoes"])("%s: sem login, acesso negado", async (t) => {
     await expect(como(null, `select * from ${t}`)).rejects.toThrow(/permission denied/);
   });
   it("feed: sem login, acesso negado", async () => { await expect(como(null, "select * from feed()")).rejects.toThrow(/permission denied/); });
@@ -52,9 +52,10 @@ describe("comunidade", () => {
     expect((await como(BIA, "delete from curtidas")).affectedRows).toBe(1);
   });
 
-  it("publica só em seu nome, não edita e não apaga o que é de outra pessoa", async () => {
+  it("publica só em seu nome, não muda nem apaga o que é de outra pessoa", async () => {
     await expect(como(BIA, `insert into posts (texto, user_id) values ('x', '${ANA}')`)).rejects.toThrow(/permission denied/);
-    await expect(como(ANA, "update posts set texto = 'x'")).rejects.toThrow(/permission denied/);
+    expect((await como(BIA, "update posts set texto = 'x', privado = true")).affectedRows).toBe(0);
+    await expect(como(ANA, "update posts set created_at = now()")).rejects.toThrow(/permission denied/);
     expect((await como(BIA, "delete from posts")).affectedRows).toBe(0);
     await expect(como(ANA, "insert into posts (texto) values ('  ')")).rejects.toThrow(/check constraint/);
     await expect(como(BIA, `insert into posts (texto, livro_capa_path) values ('x', '${ANA}/privada.jpg')`)).rejects.toThrow(/check constraint/);
@@ -86,7 +87,85 @@ describe("comunidade", () => {
     expect((await como(BIA, "delete from storage.objects")).affectedRows).toBe(0);
   });
 
+  it("quem publicou edita, e a edição fica marcada", async () => {
+    const p = await publicar(ANA, "Rascunho");
+    await como(ANA, `update posts set privado = true where id = '${p}'`);
+    await como(ANA, `update posts set privado = false where id = '${p}'`);
+    expect((await como(ANA, `select editado_em from posts where id = '${p}'`)).rows).toEqual([{ editado_em: null }]);
+    await como(ANA, `update posts set texto = 'Final', link = 'https://devora.app' where id = '${p}'`);
+    expect((await como(BIA, `select texto, link, editado_em is not null as editado from feed(p_post => '${p}')`)).rows).toEqual([{ texto: "Final", link: "https://devora.app", editado: true }]);
+    await expect(como(ANA, `update posts set link = 'javascript:alert(1)' where id = '${p}'`)).rejects.toThrow(/check constraint/);
+    await expect(como(ANA, `update posts set imagem_path = '${BIA}/x.jpg' where id = '${p}'`)).rejects.toThrow(/check constraint/);
+    await como(ANA, `delete from posts where id = '${p}'`);
+  });
+
+  it("publicação privada: só quem publicou vê, com respostas, curtidas e imagem", async () => {
+    await db.exec(`insert into storage.objects (bucket_id, name) values ('publicacoes', '${ANA}/p.jpg')`);
+    const p = (await como<{ id: string }>(ANA, `insert into posts (texto, imagem_path) values ('Segredo', '${ANA}/p.jpg') returning id`)).rows[0].id;
+    const r = await publicar(BIA, "Vi", p), neta = await publicar(ANA, "Neta", r);
+    await como(ANA, `insert into curtidas (post_id) values ('${p}')`);
+    const imagem = async () => (await como(BIA, "select 1 from storage.objects where bucket_id = 'publicacoes'")).rows.length;
+    expect(await imagem()).toBe(1);
+    await como(ANA, `update posts set privado = true where id = '${p}'`);
+    expect(await imagem()).toBe(0);
+    for (const alvo of [p, neta]) expect((await como(BIA, `select id from feed(p_post => '${alvo}')`)).rows).toEqual([]);
+    expect((await como(BIA, "select post_id from curtidas")).rows).toEqual([]);
+    expect((await como(BIA, "select texto from feed(p_busca => 'segredo')")).rows).toEqual([]);
+    expect((await como(BIA, `select texto from feed(p_post => '${r}')`)).rows).toEqual([{ texto: "Vi" }]); // a própria resposta continua dela
+    await expect(publicar(BIA, "De novo", p)).rejects.toThrow(/row-level security/);
+    await expect(como(BIA, `insert into curtidas (post_id) values ('${p}')`)).rejects.toThrow(/row-level security/);
+    expect((await como(ANA, `select texto, respostas::int, privado from feed(p_post => '${p}')`)).rows).toEqual([{ texto: "Segredo", respostas: 1, privado: true }]);
+    await como(ANA, `delete from posts where id = '${p}'`);
+  });
+
+  it("o @ sai do nome, sem repetir, e não muda depois", async () => {
+    const [d, e, f] = [id(4), id(5), id(6)];
+    await db.exec(`insert into auth.users values ('${d}', '{"nome":"José Conceição"}'), ('${e}', '{"nome":"Jose Conceicao"}'), ('${f}', '{}')`);
+    const ver = async () => (await db.query<{ arroba: string }>(`select arroba from membros where id in ('${d}', '${e}', '${f}') order by id`)).rows.map((m) => m.arroba);
+    expect(await ver()).toEqual(["joseconceicao", "joseconceicao2", "leitor"]);
+    await como(d, "update profiles set nome = 'Zé'"); await como(f, "update profiles set nome = 'Lia Reis'");
+    expect(await ver()).toEqual(["joseconceicao", "joseconceicao2", "liareis"]);
+    await db.exec(`delete from auth.users where id in ('${d}', '${e}', '${f}')`);
+  });
+
+  it("busca sem acento e acha o que é para a pessoa", async () => {
+    const p = await publicar(BIA, "Olha isso, @ana! Que ficção");
+    const outro = await publicar(BIA, "@anabela não é ela"), r = await publicar(BIA, "Resposta", post);
+    expect((await como(ANA, "select texto from feed(p_busca => 'FICCAO')")).rows).toEqual([{ texto: "Olha isso, @ana! Que ficção" }]);
+    expect((await como(ANA, "select texto from feed(p_busca => '%')")).rows).toEqual([]);
+    expect((await como(ANA, "select texto from feed(p_para_mim => true)")).rows).toEqual([{ texto: "Resposta" }, { texto: "Olha isso, @ana! Que ficção" }]);
+    await como(BIA, `delete from posts where id in ('${p}', '${outro}', '${r}')`);
+  });
+
   it("freia muitas publicações seguidas", async () => {
     await expect((async () => { for (let i = 0; i < 21; i++) await publicar(BIA, `n${i}`); })()).rejects.toThrow(/muitas publicacoes/);
+  });
+});
+
+describe("mordômetro", () => {
+  const xp = async () => (await como<{ xp: number }>(BIA, `select xp from membros where id = '${ANA}'`)).rows[0].xp;
+  const livro = async (titulo: string, status = "devorando") =>
+    (await como<{ id: string }>(ANA, `insert into books (titulo, autor, status) values ('${titulo}', 'Autora', '${status}') returning id`)).rows[0].id;
+  const mudar = (l: string, status: string) => como(ANA, `update books set status = '${status}' where id = '${l}'`);
+
+  it("terminar um livro dá 100 XP, uma vez por título, e todo mundo vê", async () => {
+    const a = await livro("Água Viva"), repetido = await livro("agua viva "), b = await livro("Iracema", "fila");
+    expect(await xp()).toBe(0);
+    await mudar(a, "devorado"); await mudar(a, "devorado"); await mudar(repetido, "devorado");
+    expect(await xp()).toBe(100);
+    await mudar(b, "devorado");
+    expect(await xp()).toBe(200);
+    await mudar(b, "devorando");
+    expect(await xp()).toBe(100);
+    await como(ANA, `delete from books where id = '${a}'`);
+    expect(await xp()).toBe(100);
+  });
+
+  it("livro que já entra como lido não dá pontos, e ninguém escreve o próprio XP", async () => {
+    await livro("Já lido", "devorado");
+    expect(await xp()).toBe(100);
+    await expect(como(ANA, "update membros set xp = 9999")).rejects.toThrow(/permission denied/);
+    await expect(como(ANA, `insert into devoracoes (user_id, book_id, chave) values ('${ANA}', '${ANA}', 'x')`)).rejects.toThrow(/permission denied/);
+    expect((await como(BIA, "select * from devoracoes")).rows).toEqual([]);
   });
 });

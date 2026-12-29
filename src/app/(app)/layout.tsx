@@ -4,12 +4,13 @@ import { Botao } from "@/componentes/Botao";
 import { Carregamento } from "@/componentes/Carregamento";
 import { Icone } from "@/componentes/Icones";
 import { Logo } from "@/componentes/Logo";
+import { Recados } from "@/componentes/Recados";
 import { SemInternet } from "@/componentes/SemInternet";
 import { Menu } from "@/componentes/Menu";
-import { buscarPassos, buscarPerfil } from "@/lib/livros/dados";
+import { buscarPerfil } from "@/lib/livros/dados";
 
 async function Protegido({ children }: { children: React.ReactNode }) {
-  const [{ nome, email, foto }, { verificado }] = await Promise.all([buscarPerfil(), buscarPassos()]);
+  const { nome, email, foto, xp } = await buscarPerfil();
   return (
     <div className="app">
       <main className="conteudo">
@@ -18,10 +19,10 @@ async function Protegido({ children }: { children: React.ReactNode }) {
           <Link href="/" aria-label="Devora, ir para Hoje"><Logo largura={128} /></Link>
           <Botao href="/configuracoes" variante="icone" aria-label="Configurações"><Icone nome="configuracoes" /></Botao>
         </div>
-        {children}
+        <Recados>{children}</Recados>
       </main>
       <SemInternet />
-      <Menu nome={nome || email} foto={foto} verificado={verificado} />
+      <Menu nome={nome || email} foto={foto} xp={xp} />
     </div>
   );
 }

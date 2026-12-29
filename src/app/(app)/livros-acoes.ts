@@ -118,19 +118,22 @@ export async function salvarLivro(p: PedidoSalvar): Promise<Resposta> {
   return { ok: "Salvo." };
 }
 
+/** O livro some da estante, mas dá para desfazer. Uma hora depois, listarLivros apaga de vez. */
 export async function apagarLivro(id: string): Promise<Resposta> {
+  return marcarApagado(id, new Date().toISOString());
+}
+export async function trazerLivro(id: string): Promise<Resposta> {
+  return marcarApagado(id, null);
+}
+async function marcarApagado(id: string, apagado_em: string | null): Promise<Resposta> {
+  if (!ehUuid(id)) return FALHOU;
   const { supabase } = await exigirConta();
-  // A linha sai primeiro: se algo falhar depois, sobra no máximo um arquivo solto, nunca um livro quebrado.
-  const { data, error } = await supabase.from("books").delete().eq("id", id).select("capa_path, arquivo_path");
-  if (error || !data.length) return { erro: "Não deu para apagar. Tente de novo." };
-  const [l] = data;
-  if (l.capa_path) await supabase.storage.from("capas").remove([l.capa_path]);
-  if (l.arquivo_path) await supabase.storage.from("livros").remove([l.arquivo_path]);
+  const { data, error } = await supabase.from("books").update({ apagado_em }).eq("id", id).select("id");
+  if (error || !data.length) return { erro: apagado_em ? "Não deu para excluir. Tente de novo." : "Esse livro não volta mais." };
   revalidatePath("/", "layout");
-  redirect("/estante");
+  return {};
 }
 
-/** Os três botões da recomendação. A resposta fica guardada e já aparece outra. */
 /** Guarda uma cópia da capa oficial no balde da pessoa. Se não der, o livro entra com a capa pronta. */
 async function copiarCapa(imagem: number) {
   const { supabase, id } = await exigirConta();
@@ -145,6 +148,7 @@ async function copiarCapa(imagem: number) {
   } catch { return null; }
 }
 
+/** Os três botões da recomendação. A resposta fica guardada e já aparece outra. */
 export async function responderIndicacao(titulo: string, resposta: "quero" | "ja_li" | "nao_curti"): Promise<Resposta & { livro?: string }> {
   let livro: string | undefined;
   const i = CATALOGO.find((c) => c.titulo === titulo);
@@ -152,7 +156,7 @@ export async function responderIndicacao(titulo: string, resposta: "quero" | "ja
   const { supabase } = await exigirConta();
   const agora = new Date().toISOString();
   if (resposta !== "nao_curti") {
-    const { data: tem } = await supabase.from("books").select("id").eq("titulo", i.titulo).limit(1);
+    const { data: tem } = await supabase.from("books").select("id").eq("titulo", i.titulo).is("apagado_em", null).limit(1);
     livro = tem?.[0]?.id;
     if (!livro) {
       const capa_path = await copiarCapa(i.imagem);
@@ -201,8 +205,9 @@ export async function terminarLivro(id: string): Promise<Resposta> {
   const { error } = await supabase.from("books")
     .update({ status: "devorado", ...aoMudarStatus(l, "devorado", l.paginas, new Date().toISOString()) }).eq("id", id);
   if (error) return FALHOU;
+  const { data: xp } = await supabase.from("devoracoes").select("pontos").eq("book_id", id).maybeSingle();
   revalidatePath("/", "layout");
-  return { ok: "Devorado!" };
+  return { ok: xp && l.status !== "devorado" ? `${l.titulo} devorado! +${xp.pontos} XP` : `${l.titulo} devorado!` };
 }
 
 export async function darNota(id: string, nota: number | null): Promise<Resposta> {

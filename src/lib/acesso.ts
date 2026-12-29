@@ -14,15 +14,15 @@ export function validarNovaSenha(senha: string, repetida: string) {
   return null;
 }
 
-export function validarNovaConta(c: { nome: string; email: string; senha: string; repetida: string }) {
+export function validarNovaConta(c: { nome: string; email: string; senha: string }) {
   if (!c.nome) return "Falta: nome.";
   if (c.nome.length > 120) return "Use até 120 caracteres no nome.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return "Confira o e-mail.";
-  return validarNovaSenha(c.senha, c.repetida);
+  return validarNovaSenha(c.senha, c.senha);
 }
 
 export function mensagemDeCadastro(erro: { status?: number; code?: string }) {
-  if (erro.code === "user_already_exists" || erro.code === "email_exists") return "Este e-mail já tem conta. Entre ou use Esqueci a senha.";
+  if (erro.code === "user_already_exists" || erro.code === "email_exists") return "Este e-mail já tem conta. Entre ou use Esqueci minha senha.";
   if (erro.code === "weak_password") return "Essa senha é fraca. Tente outra mais longa.";
   if (erro.code === "email_address_invalid" || erro.code === "validation_failed") return "Confira o e-mail.";
   if (erro.code === "signup_disabled") return "O cadastro está fechado no momento.";

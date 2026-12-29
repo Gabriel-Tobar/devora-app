@@ -28,7 +28,7 @@ async function enderecoDoApp() {
 
 export async function criarConta(_: Estado, dados: FormData): Promise<Estado> {
   const nome = texto(dados, "nome").trim(), email = texto(dados, "email").trim(), password = texto(dados, "senha");
-  const erro = validarNovaConta({ nome, email, senha: password, repetida: texto(dados, "repetida") });
+  const erro = validarNovaConta({ nome, email, senha: password });
   if (erro) return { erro, nome, email };
 
   const supabase = await criarCliente();

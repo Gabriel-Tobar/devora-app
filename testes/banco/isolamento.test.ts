@@ -91,10 +91,10 @@ describe("isolamento entre as duas contas", () => {
     expect((await como(null, "select name from storage.objects")).rows).toEqual([]);
   });
 
-  it("os três buckets são privados", async () => {
+  it("os quatro buckets são privados", async () => {
     const r = await db.query("select id, public from storage.buckets order by id");
     expect(r.rows).toEqual([
-      { id: "capas", public: false }, { id: "fotos", public: false }, { id: "livros", public: false }]);
+      { id: "capas", public: false }, { id: "fotos", public: false }, { id: "livros", public: false }, { id: "publicacoes", public: false }]);
   });
 });
 

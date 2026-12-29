@@ -20,12 +20,12 @@ describe("senha e login", () => {
 });
 
 describe("criar conta", () => {
-  const boa = { nome: "Ana", email: "ana@exemplo.com", senha: "12345678", repetida: "12345678" };
-  it("aceita os quatro campos certos", () => expect(validarNovaConta(boa)).toBeNull());
+  const boa = { nome: "Ana", email: "ana@exemplo.com", senha: "12345678" };
+  it("aceita os três campos certos", () => expect(validarNovaConta(boa)).toBeNull());
   it("aponta o que falta", () => {
     expect(validarNovaConta({ ...boa, nome: "" })).toMatch(/nome/);
     expect(validarNovaConta({ ...boa, email: "ana@" })).toMatch(/e-mail/);
-    expect(validarNovaConta({ ...boa, repetida: "outra" })).toMatch(/não são iguais/);
+    expect(validarNovaConta({ ...boa, senha: "1234567" })).toMatch(/8 caracteres/);
   });
   it("e-mail repetido leva ao login", () => expect(mensagemDeCadastro({ code: "user_already_exists" })).toMatch(/já tem conta/));
 });

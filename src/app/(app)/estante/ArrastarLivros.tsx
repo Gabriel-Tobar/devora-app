@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Botao } from "@/componentes/Botao";
+import { useRecado } from "@/componentes/Recados";
 import { moverLivro } from "../livros-acoes";
 
 type Pasta = { id: string; nome: string };
 type Levando = { livro: string; titulo: string; de: string };
-type Aviso = { texto: string; desfazer?: () => void };
 
 // Mouse arrasta ao mexer 6 px. No toque, segurar 350 ms pega o livro; mexer antes disso é só rolar a tela.
 const [MEXEU, SEGURA, BORDA] = [6, 350, 48];
@@ -23,15 +22,9 @@ export function ArrastarLivros({ pastas, children }: { pastas: Pasta[]; children
   const bandeja = useRef<HTMLDivElement>(null);
   const [levando, setLevando] = useState<Levando | null>(null);
   const [sobre, setSobre] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const recado = useRecado();
   const nomes = useRef(pastas);
   useEffect(() => { nomes.current = pastas; }, [pastas]);
-
-  useEffect(() => {
-    if (!aviso) return;
-    const t = setTimeout(() => setAviso(null), 6000);
-    return () => clearTimeout(t);
-  }, [aviso]);
 
   useEffect(() => {
     const el = area.current!;
@@ -53,9 +46,9 @@ export function ArrastarLivros({ pastas, children }: { pastas: Pasta[]; children
     const mover = async (l: Levando, para: string | null, volta = false) => {
       const { erro } = await moverLivro(l.livro, para);
       const nome = nomes.current.find((p) => p.id === para)?.nome;
-      setAviso(erro ? { texto: "Não deu para mover. Tente de novo." } : {
+      recado(erro ? { texto: "Não deu para mover. Tente de novo." } : {
         texto: nome ? `${l.titulo} foi para ${nome}.` : `${l.titulo} saiu da pasta.`,
-        desfazer: volta ? undefined : () => { setAviso(null); mover(l, l.de || null, true); },
+        desfazer: volta ? undefined : () => { mover(l, l.de || null, true); },
       });
     };
 
@@ -86,7 +79,7 @@ export function ArrastarLivros({ pastas, children }: { pastas: Pasta[]; children
       g.item.classList.add("saiu");
       document.documentElement.classList.add("arrastando");
       if (g.toque) navigator.vibrate?.(12);
-      setAviso(null);
+      recado(null);
       setLevando({ livro: g.item.dataset.livro!, titulo: g.item.dataset.titulo!, de: g.item.dataset.pastaAtual ?? "" });
       g.quadro = requestAnimationFrame(rolar);
     };
@@ -109,7 +102,7 @@ export function ArrastarLivros({ pastas, children }: { pastas: Pasta[]; children
         setTimeout(() => { segurarClique = false; }, 80);
         if (alvo) {
           const para = alvo === FORA ? null : alvo;
-          if ((para ?? "") === l.de) setAviso({ texto: `${l.titulo} já está nessa pasta.` });
+          if ((para ?? "") === l.de) recado({ texto: `${l.titulo} já está nessa pasta.` });
           else mover(l, para);
         }
       }
@@ -164,7 +157,7 @@ export function ArrastarLivros({ pastas, children }: { pastas: Pasta[]; children
       removeEventListener("pointercancel", cancelou);
       removeEventListener("keydown", tecla);
     };
-  }, []);
+  }, [recado]);
 
   return (
     <div ref={area} className="secoes">
@@ -178,12 +171,6 @@ export function ArrastarLivros({ pastas, children }: { pastas: Pasta[]; children
             ))}
             {levando.de && <span data-pasta={FORA} className={`bandeja-pasta bandeja-fora${sobre === FORA ? " recebe" : ""}`}>Tirar da pasta</span>}
           </div>
-        </div>
-      )}
-      {aviso && (
-        <div className="recado" role="status">
-          <span>{aviso.texto}</span>
-          {aviso.desfazer && <Botao variante="claro" onClick={aviso.desfazer}>Desfazer</Botao>}
         </div>
       )}
     </div>

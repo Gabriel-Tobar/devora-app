@@ -5,7 +5,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeEach(async () => { await limpar(); });
 test.afterAll(async () => { await limpar(); });
 
-const meio = async (l: Locator) => { const c = (await l.boundingBox())!; return { x: c.x + c.width / 2, y: c.y + c.height / 2 }; };
+const meio = async (l: Locator) => { await expect(l).toBeVisible(); const c = (await l.boundingBox())!; return { x: c.x + c.width / 2, y: c.y + c.height / 2 }; };
 
 async function adicionar(page: Page) {
   await page.goto("/adicionar");
@@ -172,7 +172,7 @@ test("no iPhone a prévia e o grifo aparecem de verdade na tela", async ({ baseU
   await page.addInitScript(() => localStorage.setItem("abertura", "nao"));
   await page.goto("/login");
   await page.getByLabel("E-mail").fill(conta("A").email);
-  await page.getByLabel("Senha").fill(conta("A").senha);
+  await page.getByLabel("Senha", { exact: true }).fill(conta("A").senha);
   await page.getByRole("button", { name: "Entrar" }).tap();
   await expect(page.getByRole("heading", { name: "Na fila" })).toBeVisible();
   await adicionar(page);

@@ -3,7 +3,7 @@ import { conta, entrar, foto, minhaConta } from "./apoio";
 
 
 test("sem login, toda tela leva ao login e o menu não aparece", async ({ page }) => {
-  for (const rota of ["/", "/estante", "/adicionar", "/comunidade", "/comunidade/perfis", "/perfil", "/nova-senha"]) {
+  for (const rota of ["/", "/estante", "/adicionar", "/comunidade", "/comunidade?busca=x", "/perfil", "/nova-senha"]) {
     await page.goto(rota);
     await expect(page).toHaveURL(/\/login$/);
   }
@@ -17,7 +17,7 @@ test("sem login, toda tela leva ao login e o menu não aparece", async ({ page }
 test("senha errada avisa e mantém o e-mail", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("E-mail").fill(conta("A").email);
-  await page.getByLabel("Senha").fill("senha-errada");
+  await page.getByLabel("Senha", { exact: true }).fill("senha-errada");
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByText("E-mail ou senha incorretos.")).toBeVisible();
   await expect(page.getByLabel("E-mail")).toHaveValue(conta("A").email);
@@ -25,7 +25,7 @@ test("senha errada avisa e mantém o e-mail", async ({ page }) => {
 
 test("esqueci a senha abre e volta", async ({ page }) => {
   await page.goto("/login");
-  await page.getByRole("link", { name: "Esqueci a senha" }).click();
+  await page.getByRole("link", { name: "Esqueci minha senha" }).click();
   await expect(page.getByRole("button", { name: "Enviar link" })).toBeVisible();
   await page.getByRole("link", { name: "Voltar" }).click();
   await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();

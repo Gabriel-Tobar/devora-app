@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_CHAVE, SUPABASE_URL } from "@/lib/ambiente";
 
-const SEM_LOGIN = ["/login", "/criar-conta", "/esqueci-senha", "/auth/confirm"];
+const SEM_LOGIN = ["/login", "/criar-conta", "/esqueci-senha", "/auth/confirm", "/termos"];
 if (process.env.NODE_ENV !== "production") SEM_LOGIN.push("/componentes");
 
 export async function proxy(request: NextRequest) {

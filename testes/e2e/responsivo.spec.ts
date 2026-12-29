@@ -23,14 +23,16 @@ test("nenhuma tela passa da largura, de 320 a 1920", async ({ page }) => {
   await page.getByRole("textbox", { name: "Nova publicação" }).fill(`Otorrinolaringologicamente${"o".repeat(120)}`);
   await page.getByRole("combobox").click();
   await page.getByRole("option", { name: /Otorrino/ }).click();
+  await page.getByRole("button", { name: "Colocar link" }).click();
+  await page.getByLabel("Link", { exact: true }).fill(`exemplo.com/${"caminho".repeat(20)}`);
   await page.getByRole("button", { name: "Publicar" }).click();
   await expect(page.getByText("Publicado.")).toBeVisible();
   await page.goto("/perfil");
   const eu = (await page.getByRole("link", { name: "Ver meu perfil" }).getAttribute("href"))!.split("/").pop();
   const falhas: string[] = [];
-  for (const rota of ["/", "/estante", "/estante/pastas", "/estante/todos", "/adicionar", "/comunidade", "/comunidade/perfis", `/comunidade/perfil/${eu}`, "/perfil", "/configuracoes", livro, `${livro}/editar`, `${livro}/ler`]) {
+  for (const rota of ["/", "/estante", "/estante/pastas", "/estante/todos", "/adicionar", "/comunidade", "/comunidade?busca=otorrino", "/termos", `/comunidade/perfil/${eu}`, "/perfil", "/configuracoes", livro, `${livro}/editar`, `${livro}/ler`]) {
     await page.goto(rota);
-    await expect(page.locator(rota.endsWith("/ler") ? ".leitor-pe" : ".conteudo h1, .conteudo h2").first()).toBeAttached();
+    await expect(page.locator(rota.endsWith("/ler") ? ".leitor-pe" : "main h1, main h2").first()).toBeAttached();
     for (const width of LARGURAS) {
       await page.setViewportSize({ width, height: width < 700 ? 740 : 900 });
       const sobra = await page.evaluate(() => {

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Barra } from "@/componentes/Barra";
 import { Botao } from "@/componentes/Botao";
 import { Capa } from "@/componentes/Capa";
-import { Selo } from "@/componentes/Selo";
+import { CartaoElo } from "@/componentes/Elo";
+import { lerFeedSePuder } from "@/lib/comunidade/dados";
 import { CATALOGO, DICAS_DE_LEITURA } from "@/lib/dicas/catalogo";
 import { escolherIndicacao, hojeEmSaoPaulo, sorte } from "@/lib/dicas/escolha";
 import { tempoDeLeitura } from "@/lib/leitura/conta";
@@ -10,15 +11,17 @@ import { buscarPassos, buscarPerfil, listarLivros, propsCapa } from "@/lib/livro
 import { abreNoLeitor } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
 import { GradeLivros } from "./GradeLivros";
+import { NaComunidade } from "./NaComunidade";
 import { ProximaMordida } from "./ProximaMordida";
 
 export default async function PaginaHoje() {
   const { supabase } = await exigirConta();
-  const [livros, { passos, verificado }, perfil, notas, respostas, grifos] = await Promise.all([
+  const [livros, passos, perfil, notas, respostas, grifos, conversas, paraMim] = await Promise.all([
     listarLivros(), buscarPassos(), buscarPerfil(),
-    supabase.from("notes").select("id, texto, pagina, book_id").order("created_at", { ascending: false }).limit(3),
+    supabase.from("notes").select("id, texto, pagina, book_id").order("created_at", { ascending: false }).limit(12),
     supabase.from("recommendations").select("titulo, resposta").order("respondida_em", { ascending: false }),
     supabase.from("highlights").select("texto, pagina, book_id").order("created_at", { ascending: false }).limit(200),
+    lerFeedSePuder({ p_limite: 3 }), lerFeedSePuder({ p_para_mim: true, p_limite: 2 }),
   ]);
   const lendo = livros.filter((l) => l.status === "devorando")
     .sort((a, b) => (b.iniciado_em ?? "").localeCompare(a.iniciado_em ?? ""));
@@ -29,7 +32,10 @@ export default async function PaginaHoje() {
   const dia = hojeEmSaoPaulo();
   const { mordida } = escolherIndicacao(CATALOGO, livros, respostas.data ?? [], `${dia}|${perfil.id}`);
   const dica = DICAS_DE_LEITURA[Math.floor(Date.parse(dia) / 86_400_000) % DICAS_DE_LEITURA.length];
-  const relembrar = grifos.data?.length ? grifos.data[Math.floor(sorte(`${dia}|${perfil.id}`) * grifos.data.length)] : null;
+  // Grifos e anotações de um livro que acabou de ser excluído não aparecem.
+  const naEstante = (n: { book_id: string }) => livros.some((l) => l.id === n.book_id);
+  const meusGrifos = grifos.data?.filter(naEstante) ?? [], anotacoes = notas.data?.filter(naEstante).slice(0, 3) ?? [];
+  const relembrar = meusGrifos.length ? meusGrifos[Math.floor(sorte(`${dia}|${perfil.id}`) * meusGrifos.length)] : null;
   const faltam = atual?.paginas ? atual.paginas - atual.pagina_atual : 0;
 
   const numeros = [
@@ -66,6 +72,13 @@ export default async function PaginaHoje() {
         </section>
       )}
 
+      <section className="painel-hoje" aria-label="Seu painel">
+        <CartaoElo xp={perfil.xp} />
+        <dl className="numeros">
+          {numeros.map(([n, nome]) => <div key={nome} className="cartao"><dt>{nome}</dt><dd>{n.toLocaleString("pt-BR")}</dd></div>)}
+        </dl>
+      </section>
+
       <section>
         <h2>Próxima mordida</h2>
         <div className="mordidas">
@@ -89,16 +102,18 @@ export default async function PaginaHoje() {
         </div>
       </section>
 
-      <section aria-label="Seus números">
-        <dl className="numeros">
-          {numeros.map(([n, nome]) => <div key={nome} className="cartao"><dt>{nome}</dt><dd>{n.toLocaleString("pt-BR")}</dd></div>)}
-        </dl>
+      <section>
+        <div className="topo"><h2>Na fila</h2>{fila.length > 0 && <Botao href="/estante/todos" variante="texto">Ver lista</Botao>}</div>
+        {fila.length ? <GradeLivros livros={fila.slice(0, 6)} /> : (
+          <p className="cartao secundario">Os livros que você ainda vai começar ficam aqui.</p>
+        )}
       </section>
 
-      {!verificado && (
+      <NaComunidade conversas={conversas} paraMim={paraMim ?? []} />
+
+      {passos.length > 0 && (
         <section>
           <h2>Primeiros passos</h2>
-          <p className="secundario selo-frase"><Selo /> Complete os quatro e seu perfil ganha o selo de verificado.</p>
           <ol className="passos">
             {passos.map((p) => (
               <li key={p.nome}>
@@ -113,17 +128,10 @@ export default async function PaginaHoje() {
       )}
 
       <section>
-        <div className="topo"><h2>Na fila</h2>{fila.length > 0 && <Botao href="/estante/todos" variante="texto">Ver lista</Botao>}</div>
-        {fila.length ? <GradeLivros livros={fila.slice(0, 6)} /> : (
-          <p className="cartao secundario">Os livros que você ainda vai começar ficam aqui.</p>
-        )}
-      </section>
-
-      <section>
         <h2>Últimas anotações</h2>
-        {notas.data?.length ? (
+        {anotacoes.length ? (
           <ul className="trechos">
-            {notas.data.map((n) => (
+            {anotacoes.map((n) => (
               <li key={n.id}><Link href={`/livro/${n.book_id}`} className="cartao trecho">
                 <span className="trecho-texto">{n.texto}</span>
                 <span className="secundario">{livros.find((l) => l.id === n.book_id)?.titulo}{n.pagina ? `, pág. ${n.pagina}` : ""}</span>

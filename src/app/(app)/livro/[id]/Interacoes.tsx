@@ -4,14 +4,17 @@ import { useActionState, useOptimistic, useState, useTransition } from "react";
 import { Botao } from "@/componentes/Botao";
 import { AreaTexto, Campo } from "@/componentes/Campo";
 import { Icone } from "@/componentes/Icones";
+import { useRecado } from "@/componentes/Recados";
 import { anotar, darNota, terminarLivro } from "../../livros-acoes";
 
 export function Terminar({ id }: { id: string }) {
   const [ocupado, iniciar] = useTransition();
   const [erro, setErro] = useState<string>();
+  const recado = useRecado(); // o botão some quando o livro termina; o recado fica
+  const terminar = () => iniciar(async () => { const r = await terminarLivro(id); setErro(r.erro); if (r.ok) recado({ texto: r.ok }); });
   return (
     <>
-      <Botao variante="contorno" disabled={ocupado} onClick={() => iniciar(async () => setErro((await terminarLivro(id)).erro))}>Já terminei</Botao>
+      <Botao variante="contorno" disabled={ocupado} onClick={terminar}>Já terminei</Botao>
       {erro && <p className="aviso" role="alert">{erro}</p>}
     </>
   );

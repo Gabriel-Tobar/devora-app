@@ -83,7 +83,7 @@ Antes de instalar, confira a documentação atual, a licença e o estado de manu
 ### Mordida
 A mordida é a marca do app. Aparece na **logo, na abertura, no login, no carregamento e na ponta da barra de progresso**. **Nunca nas capas dos livros.**
 
-Os traços da logo ficam em `src/componentes/logo-tracos.ts`. O ícone do app e da aba é o **D** da logo com uma mordida no canto, branco sobre laranja (`src/app/icon.svg`). O título da aba é sempre só **DEVORA**.
+Os traços da logo ficam em `src/componentes/logo-tracos.ts`. O ícone do app e da aba é um **D** de traço médio com duas mordidas grandes no canto de cima, branco sobre laranja (`src/app/icon.svg`). O título da aba é sempre só **DEVORA**.
 
 ### Cor da capa conforme a leitura
 Na estante, nas pastas e na fila, a capa tem duas camadas: uma cinza e outra colorida por cima, recortada de baixo para cima na porcentagem lida: `clip-path: inset(calc(100% - var(--lido)) 0 0 0)`.
@@ -96,7 +96,9 @@ Na tela Hoje (livro atual e dica) e nos detalhes do livro, a capa aparece sempre
 
 ## 5. Telas
 
-**Login.** Fundo branco, cartão no meio da tela e manchas laranja desfocadas que seguem o mouse. No toque, elas passeiam sozinhas. E-mail, senha, Entrar, "Criar conta" e "Esqueci a senha". **Criar conta** pede nome, e-mail, senha e confirmar senha, e entra direto no app. Para entrar direto, "Confirm email" precisa estar desligado no Supabase; ligado, a tela pede para abrir o link do e-mail.
+**Login.** Fundo branco, cartão no meio da tela e manchas laranja desfocadas que seguem o mouse. No toque, elas passeiam sozinhas. E-mail, senha, Entrar, "Criar conta", "Esqueci minha senha" e "Ler termos do site". **Criar conta** pede nome, e-mail e senha, sem repetir (há um botão para mostrar a senha), e entra direto no app. Para entrar direto, "Confirm email" precisa estar desligado no Supabase; ligado, a tela pede para abrir o link do e-mail.
+
+**Termos.** `/termos` abre sem login: logo em cima, fundo claro e perguntas e respostas sobre uso, privacidade e dados. Ao mudar o que o app guarda ou mostra, atualizar o texto e a data.
 
 **Abertura.** Só a logo, em massa laranja: os pedaços se juntam, viram as letras e levam as mordidas do V e do O. Dura 3,3 s, aparece uma vez por sessão, e um toque pula. Não aparece com movimento reduzido.
 
@@ -111,8 +113,9 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 **Hoje**
 - Cartão laranja com o livro em leitura: capa, título, página atual, progresso e "Continuar lendo". Sem saudação com o nome da pessoa.
 - Sem livro em leitura: "Qual vai ser o próximo?" com botão para adicionar um livro ou, se houver fila, ir para a estante.
-- Números (na estante, devorando, devorados, páginas lidas), primeiros passos e últimas anotações.
-- Quem completa os quatro primeiros passos ganha o **selo de verificado**, que aparece no Perfil, em Configurações e no menu do laptop. O selo é para sempre (`profiles.verificado_em`).
+- **Painel:** cartão do Mordômetro (elo, XP e quanto falta) ao lado dos números (na estante, devorando, devorados, páginas lidas).
+- **Na comunidade:** até quatro conversas, começando por quem marcou a pessoa ou comentou no que ela publicou.
+- Primeiros passos e últimas anotações. Quem completa os quatro passos não vê mais a lista (`profiles.verificado_em`).
 - Cartão **Próxima mordida** com a dica (seção 7).
 - **Na fila:** capas dos livros com esse status.
 
@@ -126,6 +129,8 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 - Pasta vazia mostra um aviso e o botão Adicionar livro.
 
 **Arrastar para pastas.** Com o mouse, é só arrastar o livro. No toque, segurar 350 ms pega o livro e mexer antes disso rola a tela. Uma bandeja com as pastas sobe do rodapé, os cartões de pasta também recebem, e dá para desfazer. Dentro de uma pasta, a bandeja tem "Tirar da pasta". Pelo teclado, usar o campo Pasta em Editar livro.
+
+**Três pontos em cada livro.** Com o mouse, aparecem ao passar por cima; no toque, ficam sempre à mostra. Editar, Mudar de pasta, Falar na comunidade e Excluir. Excluir pede confirmação e dá para desfazer.
 
 **Dentro da pasta.** Capas em grade, com o status embaixo, e um botão + que já adiciona naquela pasta.
 
@@ -145,7 +150,25 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 
 **Livro.** Capa, dados, progresso, "Ler agora", "Já terminei", nota de 1 a 5, anotações com número da página e botão de três pontinhos para editar.
 
-**Comunidade.** "Além de devorar, nós compartilhamos." Publicações de até 500 letras, com um livro da estante ou um grifo marcado, curtidas, respostas e apagar o que é seu. **Perfis sugeridos** mostra todo mundo: desliza de lado no celular e no tablet, fica fixo ao lado no computador. Cada perfil tem foto, nome, selo, bio e publicações. E-mail, estante e arquivos nunca aparecem.
+**Comunidade.** "Além de devorar, nós compartilhamos." Publicações de até 500 letras, com curtidas e comentários.
+- Dá para juntar uma imagem, um link, um grifo e um livro: um da estante, a estante toda ou outro livro ou assunto, escrito na hora.
+- **@** marca alguém. O @ sai do nome ao criar a conta e não muda depois.
+- Nos três pontos do que é seu: Editar (texto, livro, imagem e link), Deixar só para mim e Excluir. Vale também para comentários. Uma publicação privada esconde os comentários dela.
+- **Busca** acha pessoas e publicações, sem ligar para acento. Embaixo, **Perfis sugeridos** mostra todo mundo: desliza de lado no celular e no tablet, fica fixo ao lado no computador.
+- Cada perfil tem foto, nome, @, elo, bio e publicações. A bio só é escrita em Perfil. E-mail, estante e arquivos nunca aparecem.
+
+**Mordômetro.** Cada livro terminado vale **100 XP**. A etiqueta com o elo aparece nas publicações, nos perfis, no Perfil e em Hoje, e muda de cor com o elo. Tocar nela abre, na mesma tela, o progresso, como ganhar pontos e todos os elos.
+
+| Elo | XP | Livros |
+|---|---|---|
+| Bronze | 0 | 0 |
+| Prata | 100 | 1 |
+| Ouro | 300 | 3 |
+| Platina | 600 | 6 |
+| Diamante | 1000 | 10 |
+| Devorador | 1500 | 15 |
+
+O mesmo título e autor conta uma vez. "Já li" em uma dica não dá pontos. Tirar o livro de Devorado tira os pontos dele; excluir o livro, não. Quem conta é o banco (`devoracoes`), nunca a tela. Nomes, valores e cores ficam em `src/lib/elos.ts`.
 
 **Grifos e anotações.** Ficam na página de cada livro, com Remover (pede confirmação; ao remover um grifo, as anotações dele continuam) e Compartilhar, que leva o grifo para a Comunidade.
 
@@ -207,11 +230,12 @@ Todas as tabelas com `id`, `user_id` e `created_at`, salvo indicação.
 | Tabela | Campos |
 |---|---|
 | `profiles` | `id` (igual ao de `auth.users`), nome, foto_path, preferencias_leitor (jsonb), pastas_fixas (jsonb), verificado_em, bio |
-| `membros` | o que os outros veem do perfil (nome, bio, foto_path, verificado), copiado por gatilho. `oculto` tira a pessoa da comunidade |
-| `posts` | texto, trecho, cópia de título, autor e capa do livro, resposta_a |
+| `membros` | o que os outros veem do perfil (nome, bio, foto_path, arroba, xp), escrito só por gatilho. `oculto` tira a pessoa da comunidade |
+| `devoracoes` | um registro de 100 pontos por livro terminado (user_id, book_id, chave com título e autor). Só o gatilho escreve |
+| `posts` | texto, trecho, cópia de título, autor e capa do livro, imagem_path, link, privado, editado_em, resposta_a |
 | `curtidas` | post_id, user_id |
 | `folders` | nome |
-| `books` | folder_id (nulo), titulo, autor, genero, paginas (nulo), status, pagina_atual, posicao, progresso (0 a 100), nota (1 a 5, nulo), etiquetas (text[]), capa_path, capa_modelo, arquivo_path (nulo), formato, iniciado_em, concluido_em |
+| `books` | folder_id (nulo), titulo, autor, genero, paginas (nulo), status, pagina_atual, posicao, progresso (0 a 100), nota (1 a 5, nulo), etiquetas (text[]), capa_path, capa_modelo, arquivo_path (nulo), formato, iniciado_em, concluido_em, apagado_em |
 | `highlights` | book_id, texto, cor, posicao, pagina |
 | `notes` | book_id, highlight_id (nulo), texto, pagina |
 | `recommendations` | titulo, autor, motivo, capa_url, google_books_id, resposta (`quero`, `ja_li`, `nao_curti` ou nulo), respondida_em |
@@ -220,13 +244,15 @@ Todas as tabelas com `id`, `user_id` e `created_at`, salvo indicação.
 - `status`: `fila`, `devorando`, `devorado`, `larguei`.
 - "Todos os livros" e "Quero ler" são filtros por `arquivo_path`, não linhas em `folders`. O nome e se estão ocultas ficam em `profiles.pastas_fixas` (jsonb).
 - Apagar uma pasta não apaga os livros: `folder_id` vira nulo.
-- Apagar um livro apaga grifos, anotações e os arquivos no Storage. Pedir confirmação.
+- Excluir um livro pede confirmação e só marca `apagado_em`, para dar para desfazer. Uma hora depois, no próximo acesso, `listarLivros` apaga a linha, os grifos, as anotações e os arquivos. Toda leitura de `books` precisa ignorar os marcados.
 
 ## 9. Segurança
 
 - **RLS ligada em todas as tabelas**, com leitura e escrita só quando `user_id = auth.uid()`. Conferir também que `folder_id` e `book_id` são da mesma pessoa.
-- Buckets **privados** para livros, capas e fotos, com caminho `{user_id}/...` e política pelo primeiro trecho do caminho. Acesso por URL assinada de curta duração.
-- Cadastro público **desligado** no Supabase. Gabriel cria as duas contas no painel.
+- Buckets **privados** para livros, capas, fotos e imagens das publicações, com caminho `{user_id}/...` e política pelo primeiro trecho do caminho. Acesso por URL assinada de curta duração.
+- Cadastro público **ligado** (decisão do Gabriel em 29/12/2026).
+- Publicação privada, com comentários, curtidas e imagem, só aparece para quem publicou: a regra está no banco (`private.pode_ver`), não na tela.
+- Link de publicação só com http ou https, e abre fora com `noopener noreferrer nofollow`.
 - Chave de serviço, chave da IA e chave privada de push só no servidor, nunca no código nem no navegador.
 - EPUB é conteúdo não confiável: bloquear scripts e recursos externos dentro do livro. O leitor remonta o texto só com marcações permitidas e sem atributos (`src/lib/leitura/epub.ts`).
 - Validar tipo e tamanho do arquivo. Enviar direto do navegador para o Storage, sem passar pela função da Vercel.

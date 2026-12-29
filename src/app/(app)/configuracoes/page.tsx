@@ -4,15 +4,16 @@ import { Botao } from "@/componentes/Botao";
 import { Icone } from "@/componentes/Icones";
 import { Instalar } from "@/componentes/Instalar";
 import { Logo } from "@/componentes/Logo";
-import { Selo } from "@/componentes/Selo";
+import { Medalha } from "@/componentes/Elo";
+import { lerElo } from "@/lib/elos";
 import { lerPreferencias } from "@/lib/leitor";
-import { buscarPassos, buscarPerfil } from "@/lib/livros/dados";
+import { buscarPerfil } from "@/lib/livros/dados";
 import { sair } from "../perfil/acoes";
 import { AjustesLeitor } from "./AjustesLeitor";
 
 
 export default async function PaginaConfiguracoes() {
-  const [{ nome, email, foto, preferencias }, { verificado }] = await Promise.all([buscarPerfil(), buscarPassos()]);
+  const { nome, email, foto, preferencias, xp } = await buscarPerfil();
   return (
     <div className="secoes estreito">
       <header className="topo">
@@ -21,7 +22,7 @@ export default async function PaginaConfiguracoes() {
       </header>
       <Link href="/perfil" className="cartao conta">
         <Avatar nome={nome || email} foto={foto} tamanho={56} />
-        <span><strong className="nome-selo">{nome || "Sem nome"}{verificado && <Selo />}</strong><span className="secundario">Trocar foto e nome</span></span>
+        <span><strong className="nome-elo">{nome || "Sem nome"}<Medalha elo={lerElo(xp).elo} nome /></strong><span className="secundario">Trocar foto e nome</span></span>
       </Link>
       <AjustesLeitor inicial={lerPreferencias(preferencias)} />
       <Instalar />
@@ -34,6 +35,7 @@ export default async function PaginaConfiguracoes() {
         <Logo largura={96} />
         <p>© 2026 Devora. Todos os direitos reservados.</p>
         <p className="secundario">Os livros e as capas pertencem aos seus autores e editoras. Capas das dicas: Open Library.</p>
+        <p><Link href="/termos" className="link">Termos e privacidade</Link></p>
         <p><strong>Created by Gabriel Tobar</strong></p>
       </footer>
     </div>

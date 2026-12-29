@@ -79,10 +79,11 @@ test("pasta, EPUB, conferir, livro, nota, anotação e apagar", async ({ page })
   await expect(page.getByText("Capitu e os olhos de ressaca.")).toBeVisible();
 
   await page.getByRole("link", { name: "Editar livro" }).click();
-  await page.getByRole("button", { name: "Apagar livro" }).click();
-  await page.getByRole("button", { name: "Apagar", exact: true }).click();
+  await page.getByRole("button", { name: "Excluir livro" }).click();
+  await page.getByRole("button", { name: "Excluir", exact: true }).click();
   await expect(page).toHaveURL("/estante");
   await expect(page.getByText("Sua estante está esperando")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Desfazer" })).toBeVisible();
 });
 
 test("EPUB com capa quebrada entra com uma capa pronta", async ({ page }) => {

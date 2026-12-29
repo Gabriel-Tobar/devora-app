@@ -37,7 +37,7 @@ for (const motor of ["chromium", "webkit"] as const)
       await page.addInitScript(() => localStorage.setItem("abertura", "nao"));
       await page.goto("/login");
       await page.getByLabel("E-mail").fill(conta("A").email);
-      await page.getByLabel("Senha").fill(conta("A").senha);
+      await page.getByLabel("Senha", { exact: true }).fill(conta("A").senha);
       await page.getByRole("button", { name: "Entrar" }).tap();
       await expect(page.getByRole("heading", { name: "Na fila" })).toBeVisible();
     } else await abrirConta(page, minhaConta());
@@ -130,7 +130,7 @@ test("app: dá para instalar, e sem internet abre a tela própria", async ({ pag
   await expect(page.locator(".instalar-passos li")).toHaveCount(3);
   await foto(page, "instalar");
   // Nada da pessoa fica guardado no aparelho.
-  const guardado = await page.evaluate(async () => (await (await caches.open("devora-1")).keys()).map((r) => new URL(r.url).pathname));
+  const guardado = await page.evaluate(async () => (await (await caches.open("devora-2")).keys()).map((r) => new URL(r.url).pathname));
   expect(guardado.filter((p) => !p.startsWith("/_next/static/") && !["/sem-internet.html", "/icones/192.png"].includes(p))).toEqual([]);
 
   await page.context().setOffline(true);

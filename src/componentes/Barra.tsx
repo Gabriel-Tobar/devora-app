@@ -6,9 +6,9 @@ export const limitar = (valor: number) => (Number.isFinite(valor) ? Math.min(100
 export function Barra({ valor, rotulo, sobre = "claro" }: Props) {
   const v = limitar(valor);
   return (
-    <div className={`barra barra-${sobre}`} role="progressbar" aria-label={rotulo}
+    <span className={`barra barra-${sobre}`} role="progressbar" aria-label={rotulo}
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)}>
       {v > 0 && <span style={{ width: `${v}%` }} />}
-    </div>
+    </span>
   );
 }
