@@ -65,6 +65,7 @@ export function Leitor(props: Props) {
   const [zoom, setZoom] = useState(1);
   const [grifos, setGrifos] = useState(props.grifos);
   const [medida, setMedida] = useState<string>(); // aparece durante a pinça
+  const [balao, setBalao] = useState<{ x: number; y: number; texto: string } | null>(null); // o que o dedo está cobrindo
   const agora = useRef({ tamanho: p.tamanho, zoom });
   const [ocupado, iniciar] = useTransition();
   const epub = inicio.formato === "epub";
@@ -175,6 +176,11 @@ export function Leitor(props: Props) {
   }, [virar]);
 
   // Gestos -----------------------------------------------------------------------
+  /** Repete acima do dedo as palavras que ele está cobrindo. */
+  function mostrarBalao(x: number, y: number, t: Trecho, comeco: boolean) {
+    const texto = motor.current!.textoDe(t);
+    setBalao({ x, y, texto: texto.length <= 36 ? texto : comeco ? `${texto.slice(0, 34)}…` : `…${texto.slice(-34)}` });
+  }
   function desceu(e: React.PointerEvent) {
     if (!e.isPrimary || e.button !== 0 || !vista) return;
     const { clientX: x, clientY: y } = e;
@@ -189,6 +195,7 @@ export function Leitor(props: Props) {
         gesto.current.achado = achado;
         motor.current.marcar(achado.trecho, achado.grifo?.cor ?? corAtual.current);
         navigator.vibrate?.(12);
+        if (e.pointerType !== "mouse") mostrarBalao(x, y, achado.trecho, true);
         return;
       }
       if (!motor.current.temTexto) { setBarras(true); setAviso("Esta página é uma imagem, então não dá para grifar. Você pode anotar pelo lápis."); }
@@ -204,6 +211,7 @@ export function Leitor(props: Props) {
       g.arrasta = true;
       const trecho = motor.current?.esticar(g.achado.letra, e.clientX, e.clientY);
       if (trecho) { g.achado.trecho = trecho; motor.current?.marcar(trecho, corAtual.current); }
+      if (e.pointerType !== "mouse") mostrarBalao(e.clientX, e.clientY, g.achado.trecho, g.achado.letra - g.achado.trecho.ini > g.achado.trecho.fim - g.achado.letra);
       return;
     }
     const dx = e.clientX - g.x;
@@ -215,6 +223,7 @@ export function Leitor(props: Props) {
     if (!g || !e.isPrimary) return;
     clearTimeout(g.espera);
     gesto.current = null;
+    setBalao(null);
     if (g.longo) {
       if (g.achado) setPainel({ nome: "grifo", trecho: g.achado.trecho, grifo: g.achado.grifo, emCima: motor.current!.alturaDe(g.achado.trecho) > innerHeight / 2 });
       return;
@@ -247,6 +256,7 @@ export function Leitor(props: Props) {
         if (gesto.current.longo) motor.current.marcar(null);
         else if (gesto.current.arrasta) motor.current.soltar();
         gesto.current = null;
+        setBalao(null);
       }
       pinca = { ...ler(e), base: epub ? agora.current.tamanho : agora.current.zoom, fator: 1 };
     };
@@ -353,6 +363,11 @@ export function Leitor(props: Props) {
       </>}
       {aviso && visiveis && !painel && <p className="leitor-aviso aviso-caixa" role="status">{aviso}</p>}
 
+      {balao && (
+        <div className="leitor-balao" aria-hidden="true" style={{ top: balao.y > 150 ? balao.y - 100 : balao.y + 60, left: `clamp(16px, ${balao.x}px - 130px, 100vw - 276px)` }}>
+          <span style={{ background: cor }}>{balao.texto}</span>
+        </div>
+      )}
       {medida && <output className="leitor-medida">{medida}</output>}
 
       {painel && (

@@ -99,12 +99,16 @@ export abstract class MotorComTexto implements Motor {
       for (const c of this.caixas(t.ini, Math.min(this.tamanho, t.fim))) {
         const caixa = document.createElement("i");
         caixa.style.cssText = `left:${c.left - base.left}px;top:${c.top - base.top}px;width:${c.width}px;height:${c.height}px;background:${cor}`;
+        this.decorar?.(caixa, c, cor);
         marca.append(caixa);
       }
       this.marcas.append(marca);
     }
     this.moldura.append(this.marcas);
   }
+
+  /** O PDF desenha as letras dentro da caixa. No EPUB, o texto já fica na frente. */
+  protected decorar?(caixa: HTMLElement, lugar: DOMRect, cor: string): void;
 
   /** Uma caixa por linha de cada pedaço de texto. */
   private caixas(ini: number, fim: number) {
@@ -348,6 +352,26 @@ export class MotorPdf extends MotorComTexto {
   protected get raiz() { return this.camada; }
   protected get moldura() { return this.camada.parentElement ?? this.folha; }
   protected blocoDe() { return this.camada; }
+
+  /**
+   * Copia o pedaço da página para dentro da caixa, já tingido: as letras continuam pretas em cima da cor.
+   * Não usa mix-blend-mode, que alguns celulares ignoram, e aí a cor tapa a palavra.
+   */
+  protected decorar(caixa: HTMLElement, lugar: DOMRect, cor: string) {
+    const folha = this.moldura.querySelector<HTMLCanvasElement>(":scope > canvas");
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!folha || !ctx) { caixa.style.opacity = "0.4"; return; }
+    const r = folha.getBoundingClientRect();
+    const escala = folha.width / r.width;
+    const [l, a] = [Math.max(1, Math.round(lugar.width * escala)), Math.max(1, Math.round(lugar.height * escala))];
+    ctx.canvas.width = l;
+    ctx.canvas.height = a;
+    ctx.fillStyle = cor;
+    ctx.fillRect(0, 0, l, a);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(folha, (lugar.left - r.left) * escala, (lugar.top - r.top) * escala, l, a, 0, 0, l, a);
+    caixa.append(ctx.canvas);
+  }
 
   private pagina = 1;
   private vez = 0;

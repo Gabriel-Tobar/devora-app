@@ -184,6 +184,16 @@ export async function moverLivro(id: string, pasta: string | null): Promise<Resp
   return {};
 }
 
+/** Tira um grifo ou uma anotação. As anotações feitas em um grifo continuam. */
+export async function removerTrecho(tipo: "grifo" | "anotacao", id: string): Promise<Resposta> {
+  if (!ehUuid(id) || (tipo !== "grifo" && tipo !== "anotacao")) return FALHOU;
+  const { supabase } = await exigirConta();
+  const { error } = await supabase.from(tipo === "grifo" ? "highlights" : "notes").delete().eq("id", id);
+  if (error) return FALHOU;
+  revalidatePath("/", "layout");
+  return {};
+}
+
 export async function terminarLivro(id: string): Promise<Resposta> {
   const { supabase } = await exigirConta();
   const { data: l } = await supabase.from("books").select("*").eq("id", id).maybeSingle();

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Botao } from "@/componentes/Botao";
 import { listarLivros } from "@/lib/livros/dados";
 import { exigirConta } from "@/lib/supabase/servidor";
+import { Confirmar } from "../Confirmar";
+import { removerTrecho } from "../livros-acoes";
 
 const FILTROS = [["tudo", "Tudo"], ["grifos", "Grifos"], ["anotacoes", "Anotações"]] as const;
 
@@ -30,16 +32,20 @@ export default async function PaginaTrechos({ searchParams }: PageProps<"/trecho
       {itens.length ? (
         <ul className="trechos">
           {itens.map((t) => (
-            <li key={t.id}><Link href={`/livro/${t.book_id}`} className="cartao trecho">
+            <li key={t.id} className="cartao trecho-item"><Link href={`/livro/${t.book_id}`} className="trecho">
               <span className="trecho-texto">{t.cor ? <mark style={{ background: t.cor }}>{t.texto}</mark> : t.texto}</span>
               <span className="secundario">{livros.find((l) => l.id === t.book_id)?.titulo}{t.pagina ? `, pág. ${t.pagina}` : ""}</span>
-            </Link></li>
+            </Link>
+              <Confirmar botao="Remover" rotulo={`Remover ${t.cor ? "grifo" : "anotação"}: ${t.texto.slice(0, 40)}`} verbo={["Remover", "Removendo"]}
+                pergunta={t.cor ? "Remover este grifo? Ele também some do livro." : "Remover esta anotação?"}
+                acao={removerTrecho.bind(null, t.cor ? "grifo" : "anotacao", t.id)} />
+            </li>
           ))}
         </ul>
       ) : (
         <div className="cartao vazio">
           <h2>{filtro === "grifos" ? "Nenhum grifo ainda" : "Guarde o que marcou você"}</h2>
-          <p className="secundario">{filtro === "grifos" ? "Os grifos vão chegar junto com o leitor." : "Abra um livro da estante e escreva uma anotação. Ela aparece aqui com o número da página."}</p>
+          <p className="secundario">{filtro === "grifos" ? "Abra um livro, segure uma frase e escolha uma cor." : "Abra um livro da estante e escreva uma anotação. Ela aparece aqui com o número da página."}</p>
           <Botao href="/estante">Ir para a estante</Botao>
         </div>
       )}

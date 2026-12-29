@@ -253,6 +253,10 @@ a.cartao { transition: transform .4s cubic-bezier(.3, .7, .2, 1), box-shadow .4s
 .trecho { display: flex; flex-direction: column; gap: 12px; }
 .trecho-texto { font: 400 19px/1.5 var(--fonte-leitura), Georgia, serif; overflow-wrap: anywhere; }
 .trecho mark { color: inherit; }
+.trecho-item { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.trecho-item > .bt { align-self: flex-end; min-height: 44px; margin: 0 -10px -8px 0; }
+.trecho-item > .cartao { margin-top: 8px; padding: 16px; background: var(--w); }
+.instalar-passos { display: grid; gap: 6px; padding-left: 20px; list-style: decimal; }
 
 /* Adicionar, conferir e livro ----------------------------------------------------------- */
 .secoes > .soltar { gap: 16px; outline: 2px dashed transparent; outline-offset: -10px; transition: outline-color .3s ease; }
@@ -350,10 +354,13 @@ a.cartao { transition: transform .4s cubic-bezier(.3, .7, .2, 1), box-shadow .4s
 .grifo-cores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 .grifo-cores button { height: 52px; border-radius: 26px; }
 .grifo-cores [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--k); }
-/* Caixas coloridas atrás do texto do EPUB. No PDF, multiplicam por cima do desenho. */
+/* Caixas coloridas atrás do texto do EPUB. No PDF, cada caixa traz uma cópia tingida do desenho, com as letras. */
 .leitor-marcas { position: absolute; z-index: -1; top: 0; left: 0; width: 0; height: 0; pointer-events: none; opacity: var(--marca, 1); }
 .leitor-marcas i { position: absolute; border-radius: 3px; }
-.leitor-papel .leitor-marcas { z-index: 1; opacity: 1; mix-blend-mode: multiply; }
+.leitor-papel .leitor-marcas { z-index: 1; opacity: 1; }
+.leitor-marcas canvas { width: 100%; height: 100%; border-radius: 3px; background: none; }
+.leitor-balao { position: fixed; z-index: 4; width: 260px; padding: 10px 14px; border-radius: 18px; background: var(--branco); color: var(--k); box-shadow: 0 8px 30px rgb(20 20 20 / .24); font: 400 18px/1.45 var(--fonte-leitura), Georgia, serif; text-align: center; pointer-events: none; }
+.leitor-balao span { padding: 1px 3px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 @media (orientation: landscape) {
   .leitor-palco { max-width: 58em; }
   .leitor-topo { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }

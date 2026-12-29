@@ -83,7 +83,7 @@ Antes de instalar, confira a documentação atual, a licença e o estado de manu
 ### Mordida
 A mordida é a marca do app. Aparece na **logo, na abertura, no login, no carregamento e na ponta da barra de progresso**. **Nunca nas capas dos livros.**
 
-Os traços da logo ficam em `src/componentes/logo-tracos.ts`. O ícone do app e da aba é o **D** da logo, branco sobre laranja (`src/app/icon.svg`). O título da aba é sempre só **DEVORA**.
+Os traços da logo ficam em `src/componentes/logo-tracos.ts`. O ícone do app e da aba é o **D** da logo com uma mordida no canto, branco sobre laranja (`src/app/icon.svg`). O título da aba é sempre só **DEVORA**.
 
 ### Cor da capa conforme a leitura
 Na estante, nas pastas e na fila, a capa tem duas camadas: uma cinza e outra colorida por cima, recortada de baixo para cima na porcentagem lida: `clip-path: inset(calc(100% - var(--lido)) 0 0 0)`.
@@ -116,7 +116,7 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 - Cartão **Próxima mordida** com a dica (seção 7).
 - **Na fila:** capas dos livros com esse status.
 
-**Topo no celular e no tablet.** Logo e engrenagem de Configurações em todas as seções, menos no leitor. **Configurações** termina com os direitos autorais e "Created by Gabriel Tobar".
+**Topo no celular e no tablet.** Logo e engrenagem de Configurações em todas as seções, menos no leitor. **Configurações** tem o cartão **Devora como app** (instalar ou ver como instalar) e termina com os direitos autorais e "Created by Gabriel Tobar".
 
 **Estante**
 - Abre mostrando **pastas**, não livros. Cada pasta mostra até três capas, nome e quantidade.
@@ -145,7 +145,7 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 
 **Livro.** Capa, dados, progresso, "Ler agora", "Já terminei", nota de 1 a 5, anotações com número da página e botão de três pontinhos para editar.
 
-**Trechos.** Grifos e anotações de todos os livros, com filtro Tudo, Grifos e Anotações. Tocar em um deles abre o livro.
+**Trechos.** Grifos e anotações de todos os livros, com filtro Tudo, Grifos e Anotações. Tocar em um deles abre o livro. **Remover** pede confirmação; ao remover um grifo, as anotações dele continuam.
 
 **Configurações.** Ajustes de leitura com prévia (tamanho, fundo e letra), atalho para foto e nome, e "Sair de todos os aparelhos".
 
@@ -157,7 +157,7 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 - Em cima: voltar, título, lápis e três pontinhos. Embaixo: só a barra de progresso e a página.
 - **Arrastar para a esquerda** avança a página. **Para a direita**, volta. A página acompanha o dedo. No laptop, há também setas nas laterais.
 - **Segurar uma frase** abre o painel de grifo, com cinco cores, Anotar e Tirar grifo, e ajuste do início e do fim, palavra por palavra. Funciona em EPUB e em PDF com texto.
-- **Segurar e arrastar** estica o grifo, palavra por palavra, já pintado na última cor usada. O painel só abre ao soltar e fica do lado oposto da frase. A cor entra na hora, antes de o servidor responder. As caixas coloridas são nossas (`motores.ts`): a CSS Highlight API não aparece no Safari com `user-select: none`.
+- **Segurar e arrastar** estica o grifo, palavra por palavra, já pintado na última cor usada. O painel só abre ao soltar e fica do lado oposto da frase. A cor entra na hora, antes de o servidor responder. As caixas coloridas são nossas (`motores.ts`): a CSS Highlight API não aparece no Safari com `user-select: none`. No PDF, cada caixa leva uma cópia tingida da página, sem `mix-blend-mode`, para a palavra nunca sumir embaixo da cor. No toque, um balão acima do dedo repete as palavras cobertas.
 - **Dois dedos** aproximam: no PDF, até 500%, com o ponto entre os dedos parado; no EPUB, mudam o tamanho da letra e o texto se reorganiza.
 - **Três pontinhos:** tamanho do texto, cor do fundo e cor da letra, com opções prontas e cor livre. Guardar a preferência por pessoa.
 - **Lápis:** anotação rápida, que vai para as anotações do livro com a página atual.
@@ -174,6 +174,8 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 **Tempo.** O cartão do livro em leitura mostra quanto falta, em estimativa por páginas.
 
 **Progresso.** Guardar a posição exata, não só a página, porque em EPUB a página muda com o tamanho da letra. No código é `capítulo:letra` (`src/lib/leitura/conta.ts`). Usar CFI ou equivalente em EPUB e o número da página em PDF e CBZ. Ao abrir um livro da fila, o status muda para Devorando. Só "Já terminei" ou a edição do status marca como Devorado.
+
+**App instalado.** O manifesto e `public/sw.js` deixam instalar no celular e no computador. O service worker guarda só arquivos públicos do app e a tela `sem-internet.html`; páginas, livros e dados da pessoa não ficam nele. Ler sem internet continua para a etapa 7.
 
 ## 7. Próxima mordida (dica diária)
 

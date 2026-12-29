@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/componentes/Avatar";
 import { Botao } from "@/componentes/Botao";
 import { Icone } from "@/componentes/Icones";
+import { Instalar } from "@/componentes/Instalar";
 import { Logo } from "@/componentes/Logo";
 import { Selo } from "@/componentes/Selo";
 import { lerPreferencias } from "@/lib/leitor";
@@ -23,6 +24,7 @@ export default async function PaginaConfiguracoes() {
         <span><strong className="nome-selo">{nome || "Sem nome"}{verificado && <Selo />}</strong><span className="secundario">Trocar foto e nome</span></span>
       </Link>
       <AjustesLeitor inicial={lerPreferencias(preferencias)} />
+      <Instalar />
       <section className="cartao pilha">
         <h2>Acesso</h2>
         <p className="secundario">Perdeu um aparelho ou entrou em um que não é seu? Encerre todas as sessões, inclusive esta.</p>
