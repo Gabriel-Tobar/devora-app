@@ -11,12 +11,11 @@ import { Selo } from "./Selo";
 
 type Aba = { rota: string; nome: string; icone: NomeIcone; filhas?: string };
 
-// Quarta aba: trocar "Trechos" por "Ritmo" é mudar esta linha e a pasta da rota.
 const ABAS: Aba[] = [
   { rota: "/", nome: "Hoje", icone: "hoje" },
   { rota: "/estante", nome: "Estante", icone: "estante", filhas: "/livro" },
   { rota: "/adicionar", nome: "Adicionar", icone: "adicionar" },
-  { rota: "/trechos", nome: "Trechos", icone: "trechos" },
+  { rota: "/comunidade", nome: "Comunidade", icone: "comunidade" },
   { rota: "/perfil", nome: "Perfil", icone: "perfil" },
 ];
 

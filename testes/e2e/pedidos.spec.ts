@@ -63,7 +63,7 @@ test("cores no toque: branco no laranja e nunca branco no branco, também no iPh
   await page.getByRole("button", { name: "Entrar" }).tap();
   await expect(page.getByRole("heading", { name: "Na fila" })).toBeVisible();
   await vigiar(page);
-  for (const nome of ["Estante", "Trechos", "Perfil", "Hoje"]) {
+  for (const nome of ["Estante", "Comunidade", "Perfil", "Hoje"]) {
     await page.locator(".menu").getByRole("link", { name: nome }).tap();
     await expect(page.getByRole("heading", { level: 1, name: nome })).toBeAttached();
     await page.waitForTimeout(500);
@@ -75,7 +75,7 @@ test("cores no toque: branco no laranja e nunca branco no branco, também no iPh
 test("logo em todas as seções, aba só com DEVORA e créditos", async ({ page }) => {
   await abrirConta(page, minhaConta());
   const laptop = test.info().project.name === "laptop";
-  for (const rota of ["/", "/estante", "/adicionar", "/trechos", "/perfil", "/configuracoes", "/estante/todos"]) {
+  for (const rota of ["/", "/estante", "/adicionar", "/comunidade", "/perfil", "/configuracoes", "/estante/todos"]) {
     await page.goto(rota);
     await expect(page.locator(laptop ? ".menu-logo .logo" : ".topo-app .logo")).toBeVisible();
     await expect(page).toHaveTitle("DEVORA");

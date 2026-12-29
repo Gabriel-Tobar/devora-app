@@ -3,7 +3,7 @@ import { conta, entrar, foto, minhaConta } from "./apoio";
 
 
 test("sem login, toda tela leva ao login e o menu não aparece", async ({ page }) => {
-  for (const rota of ["/", "/estante", "/adicionar", "/trechos", "/perfil", "/nova-senha"]) {
+  for (const rota of ["/", "/estante", "/adicionar", "/comunidade", "/comunidade/perfis", "/perfil", "/nova-senha"]) {
     await page.goto(rota);
     await expect(page).toHaveURL(/\/login$/);
   }
@@ -54,7 +54,7 @@ test("menu: círculos embaixo, aberto com nomes no laptop", async ({ page }) => 
   await foto(page, "hoje");
   const nav = page.getByRole("navigation", { name: "Principal" });
   const caixas = [];
-  for (const nome of ["Hoje", "Estante", "Adicionar", "Trechos", "Perfil"]) {
+  for (const nome of ["Hoje", "Estante", "Adicionar", "Comunidade", "Perfil"]) {
     const link = nav.getByRole("link", { name: nome, exact: true });
     const c = (await link.boundingBox())!;
     expect(Math.round(c.height)).toBe(52);
@@ -73,7 +73,7 @@ test("menu: círculos embaixo, aberto com nomes no laptop", async ({ page }) => 
     expect(caixas[0].y).toBeGreaterThan(height - 100);
     expect(caixas[0].x + caixas[4].x + 52).toBeCloseTo(width, -1);
   }
-  for (const [nome, rota] of [["Estante", "/estante"], ["Adicionar", "/adicionar"], ["Trechos", "/trechos"], ["Perfil", "/perfil"]]) {
+  for (const [nome, rota] of [["Estante", "/estante"], ["Adicionar", "/adicionar"], ["Comunidade", "/comunidade"], ["Perfil", "/perfil"]]) {
     await nav.getByRole("link", { name: nome, exact: true }).click();
     await expect(page).toHaveURL(rota);
     await expect(nav.locator('[aria-current="page"]')).toHaveAccessibleName(nome);

@@ -120,7 +120,7 @@ export default async function PaginaHoje() {
       </section>
 
       <section>
-        <div className="topo"><h2>Últimas anotações</h2>{Boolean(notas.data?.length) && <Botao href="/trechos" variante="texto">Ver todas</Botao>}</div>
+        <h2>Últimas anotações</h2>
         {notas.data?.length ? (
           <ul className="trechos">
             {notas.data.map((n) => (

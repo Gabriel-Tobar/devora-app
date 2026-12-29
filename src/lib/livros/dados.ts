@@ -9,30 +9,37 @@ import type { Livro } from "@/lib/supabase/tipos";
 const VALIDADE = 60 * 60; // URLs assinadas valem uma hora
 const REUSO = 30 * 60 * 1000;
 // Com o mesmo endereço, o navegador não baixa a capa de novo a cada tela.
-// Só chega aqui caminho de livro que a RLS já deixou a pessoa ler.
+// Só chega aqui caminho que a RLS já deixou a pessoa ler.
+type Balde = "capas" | "fotos";
 const assinadas = new Map<string, { url: string; ate: number }>();
 
 export type LivroNaTela = Livro & { capaUrl: string | null };
 
-export async function comCapas(livros: Livro[]): Promise<LivroNaTela[]> {
+/** Endereço temporário de cada imagem, por caminho. */
+export async function assinar(balde: Balde, todos: string[]) {
   const agora = Date.now();
   const urls = new Map<string, string>();
-  const caminhos = livros.flatMap((l) => l.capa_path ?? []).filter((c) => {
-    const g = assinadas.get(c);
+  const caminhos = [...new Set(todos)].filter((c) => {
+    const g = assinadas.get(`${balde}/${c}`);
     if (!g || g.ate < agora) return true;
     urls.set(c, g.url);
     return false;
   });
   if (caminhos.length) {
     const { supabase } = await exigirConta();
-    const { data } = await supabase.storage.from("capas").createSignedUrls(caminhos, VALIDADE);
+    const { data } = await supabase.storage.from(balde).createSignedUrls(caminhos, VALIDADE);
     data?.forEach((u) => { 
       if (!u.path || !u.signedUrl) return;
       urls.set(u.path, u.signedUrl);
-      assinadas.set(u.path, { url: u.signedUrl, ate: agora + REUSO });
+      assinadas.set(`${balde}/${u.path}`, { url: u.signedUrl, ate: agora + REUSO });
     });
     if (assinadas.size > 2000) assinadas.clear();
   }
+  return urls;
+}
+
+export async function comCapas(livros: Livro[]): Promise<LivroNaTela[]> {
+  const urls = await assinar("capas", livros.flatMap((l) => l.capa_path ?? []));
   return livros.map((l) => ({ ...l, capaUrl: (l.capa_path && urls.get(l.capa_path)) || null }));
 }
 
@@ -64,11 +71,10 @@ export async function buscarLivro(id: string) {
 
 export const buscarPerfil = cache(async () => {
   const { supabase, id, email } = await exigirConta();
-  const { data, error } = await supabase.from("profiles").select("nome, foto_path, preferencias_leitor, pastas_fixas, verificado_em").eq("id", id).single();
+  const { data, error } = await supabase.from("profiles").select("nome, bio, foto_path, preferencias_leitor, pastas_fixas, verificado_em").eq("id", id).single();
   if (error) throw new Error("Não foi possível carregar o perfil.");
-  const foto = data.foto_path
-    ? (await supabase.storage.from("fotos").createSignedUrl(data.foto_path, VALIDADE)).data?.signedUrl ?? null : null;
-  return { id, email, nome: data.nome, foto, preferencias: data.preferencias_leitor, fixas: lerFixas(data.pastas_fixas), verificadoEm: data.verificado_em };
+  const foto = data.foto_path ? (await assinar("fotos", [data.foto_path])).get(data.foto_path) ?? null : null;
+  return { id, email, nome: data.nome, bio: data.bio, foto, preferencias: data.preferencias_leitor, fixas: lerFixas(data.pastas_fixas), verificadoEm: data.verificado_em };
 });
 
 /** Primeiros passos e selo. Quem completa os quatro fica verificado para sempre, mesmo que depois apague um livro. */

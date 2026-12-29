@@ -8,7 +8,7 @@ import { FotoPerfil } from "./FotoPerfil";
 
 
 export default async function PaginaPerfil() {
-  const [{ id, nome, email, foto }, { passos, verificado }] = await Promise.all([buscarPerfil(), buscarPassos()]);
+  const [{ id, nome, bio, email, foto }, { passos, verificado }] = await Promise.all([buscarPerfil(), buscarPassos()]);
   const faltam = passos.filter((p) => !p.feito);
   return (
     <div className="pilha perfil estreito">
@@ -23,7 +23,8 @@ export default async function PaginaPerfil() {
           <span className="secundario bloco">Próximo: {faltam[0].nome.toLowerCase()}.</span>
         </Link>
       )}
-      <FormPerfil nome={nome} email={email} />
+      <FormPerfil nome={nome} bio={bio} email={email} />
+      <Botao href={`/comunidade/perfil/${id}`} variante="neutro" largo>Ver meu perfil na comunidade</Botao>
       <form action={sair.bind(null, "local")}><Botao variante="contorno" largo type="submit">Sair da conta</Botao></form>
     </div>
   );

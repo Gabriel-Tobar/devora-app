@@ -29,7 +29,7 @@ export async function criarGrifo(livro: string, g: { texto: string; cor: string;
   const { supabase } = await exigirConta();
   const { data } = await supabase.from("highlights")
     .insert({ book_id: livro, texto, cor: g.cor, posicao: g.posicao, pagina: g.pagina }).select("id, cor, posicao").single();
-  revalidatePath("/trechos");
+  revalidatePath(`/livro/${livro}`);
   return data;
 }
 

@@ -31,4 +31,4 @@ O projeto `devora-app` na Vercel já tem as duas variáveis `NEXT_PUBLIC_*`, e `
 
 ## Banco
 
-As migrações ficam em `supabase/migrations`. O cadastro público deve ficar desligado no painel do Supabase.
+As migrações ficam em `supabase/migrations`. O cadastro é público: no painel do Supabase, deixe "Allow new users to sign up" ligado e "Confirm email" desligado para a pessoa entrar direto. Contas de teste ficam com `membros.oculto = true` e não aparecem na comunidade.

@@ -77,37 +77,37 @@ test("no toque, um balão mostra as palavras que o dedo cobre", async ({ page })
   await expect(page.getByRole("dialog", { name: "Grifar" })).toBeVisible();
 });
 
-test("trechos: remove grifo e anotação, e cancelar não remove", async ({ page }) => {
+test("livro: remove grifo e anotação, e cancelar não remove", async ({ page }) => {
   await abrirConta(page, minhaConta());
   await abrirLivro(page, "dom.epub", epub({ capitulos: ["<p>Uma frase para ler com calma.</p>"] }));
   const c = (await page.locator(".leitor-texto p").first().boundingBox())!;
-  const segurar = async () => { await page.mouse.move(c.x + 20, c.y + 14); await page.mouse.down(); await page.waitForTimeout(600); await page.mouse.up(); };
-  await segurar();
+  await page.mouse.move(c.x + 20, c.y + 14); await page.mouse.down(); await page.waitForTimeout(600); await page.mouse.up();
   await page.getByRole("dialog").getByRole("button", { name: "Anotar" }).click();
   await page.getByRole("textbox").fill("Bonito isso.");
   await page.getByRole("button", { name: "Salvar anotação" }).click();
   await expect(page.getByText("Anotação salva.")).toBeVisible();
 
-  await page.goto("/trechos");
-  await expect(page.locator(".trecho-item")).toHaveCount(2);
+  const ler = page.url(), livro = ler.replace(/\/ler$/, "");
+  await page.goto(livro);
+  await expect(page.locator(".grifos li")).toHaveCount(1);
   await page.getByRole("button", { name: /Remover grifo/ }).click();
-  await foto(page, "trechos-remover");
+  await foto(page, "livro-remover", true);
   await page.getByRole("button", { name: "Cancelar" }).click();
-  await expect(page.locator(".trecho-item")).toHaveCount(2);
+  await expect(page.locator(".grifos li")).toHaveCount(1);
   await page.getByRole("button", { name: /Remover grifo/ }).click();
   await page.getByRole("button", { name: "Remover", exact: true }).click();
-  await expect(page.locator(".trecho-item")).toHaveCount(1);
+  await expect(page.locator(".grifos li")).toHaveCount(0);
   await expect(page.getByText("Bonito isso.")).toBeVisible(); // a anotação do grifo fica
 
-  await page.goBack();
+  await page.goto(ler);
   await expect(page.locator(".leitor-texto p").first()).toBeVisible();
   await page.waitForTimeout(500);
   expect(await marcado(page, "grifo")).toEqual([]);
 
-  await page.goto("/trechos");
+  await page.goto(livro);
   await page.getByRole("button", { name: /Remover anotação/ }).click();
   await page.getByRole("button", { name: "Remover", exact: true }).click();
-  await expect(page.getByText("Guarde o que marcou você")).toBeVisible();
+  await expect(page.getByText("Bonito isso.")).toHaveCount(0);
 });
 
 test("app: dá para instalar, e sem internet abre a tela própria", async ({ page, request }) => {

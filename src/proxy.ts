@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_CHAVE, SUPABASE_URL } from "@/lib/ambiente";
 
-const SEM_LOGIN = ["/login", "/esqueci-senha", "/auth/confirm"];
+const SEM_LOGIN = ["/login", "/criar-conta", "/esqueci-senha", "/auth/confirm"];
 if (process.env.NODE_ENV !== "production") SEM_LOGIN.push("/componentes");
 
 export async function proxy(request: NextRequest) {
@@ -26,7 +26,7 @@ export async function proxy(request: NextRequest) {
 
   let destino: string | null = null;
   if (!logado && !SEM_LOGIN.includes(caminho)) destino = "/login";
-  if (logado && caminho === "/login") destino = "/";
+  if (logado && (caminho === "/login" || caminho === "/criar-conta")) destino = "/";
   if (!destino) return resposta;
 
   // O redirecionamento precisa levar os cookies renovados.

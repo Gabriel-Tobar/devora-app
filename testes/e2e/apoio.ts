@@ -82,7 +82,8 @@ let banco: ReturnType<typeof entrarNoBanco> | undefined;
 export async function limpar() {
   const { c, id } = await (banco ??= entrarNoBanco());
   await Promise.all([c.from("books").delete().eq("user_id", id), c.from("folders").delete().eq("user_id", id), c.from("recommendations").delete().eq("user_id", id),
-    c.from("profiles").update({ foto_path: null, preferencias_leitor: {}, pastas_fixas: {}, verificado_em: null }).eq("id", id)]);
+    c.from("posts").delete().eq("user_id", id).is("resposta_a", null), // respostas e curtidas saem com a publicação de quem recebeu
+    c.from("profiles").update({ bio: "", foto_path: null, preferencias_leitor: {}, pastas_fixas: {}, verificado_em: null }).eq("id", id)]);
   for (const b of ["livros", "capas", "fotos"]) {
     const { data: arquivos } = await c.storage.from(b).list(id);
     if (arquivos?.length) await c.storage.from(b).remove(arquivos.map((a) => `${id}/${a.name}`));

@@ -6,11 +6,11 @@ Documento para o Claude Code construir o app. Leia inteiro antes de começar. As
 
 App web particular para organizar e ler livros. Cada pessoa envia os próprios arquivos, organiza em pastas, lê dentro do app, grifa, anota e recebe uma dica de leitura por dia.
 
-- **Usuários:** duas pessoas, Gabriel e a irmã. Cada uma com login, estante, progresso, grifos e dicas próprios.
+- **Usuários:** qualquer pessoa pode criar conta (decisão do Gabriel em 29/12/2026). Cada uma com login, estante, progresso, grifos e dicas próprios.
 - **Aparelhos:** celular, tablet e laptop, instalável como PWA.
 - **Idioma:** português do Brasil.
 
-**Não é:** loja, catálogo ou rede social. O app não hospeda nem oferece livros. Só indica o caminho legal: domínio público ou loja oficial. Arquivos nunca são compartilhados entre contas. Livro com DRM não abre, e o app não tenta remover a proteção.
+**Não é:** loja nem catálogo. Tem uma **Comunidade** para conversar sobre livros, que nunca compartilha arquivos. O app não hospeda nem oferece livros. Só indica o caminho legal: domínio público ou loja oficial. Arquivos nunca são compartilhados entre contas. Livro com DRM não abre, e o app não tenta remover a proteção.
 
 ## 2. Decisões em aberto
 
@@ -18,7 +18,7 @@ Use o padrão da tabela e siga em frente. Deixe fácil de trocar.
 
 | Tema | Padrão por enquanto |
 |---|---|
-| Quarta aba do menu | **Trechos** (grifos e anotações de todos os livros). A alternativa é **Ritmo**: páginas por dia e livros por mês |
+| Quarta aba do menu | **Comunidade** (decidido em 29/12/2026, no lugar de Trechos) |
 | Fonte da interface | **Poppins**, a confirmar |
 | Logo | Definida: o nome DEVORA escrito, com mordidas no V e no O. Componente `Logo` |
 | Aparelhos para notificação | Não informado. Preparar para iPhone e Android |
@@ -75,7 +75,7 @@ Antes de instalar, confira a documentação atual, a licença e o estado de manu
 
 ### Menu
 - Celular e tablet: cinco **círculos perfeitos** de 52 px, só com ícone, com espaço entre eles. O ativo fica laranja e um nunca encosta no outro.
-- Ordem: Hoje, Estante, Adicionar, Trechos, Perfil.
+- Ordem: Hoje, Estante, Adicionar, Comunidade, Perfil.
 - Celular e tablet: barra branca arredondada, flutuando embaixo. Laptop: barra lateral **aberta**, com a logo no topo, ícone e nome de cada tela e, embaixo, Configurações e a conta.
 - Todo botão só com ícone precisa de `aria-label`.
 - O menu some em Login, Carregamento, Editar e Leitura.
@@ -96,7 +96,7 @@ Na tela Hoje (livro atual e dica) e nos detalhes do livro, a capa aparece sempre
 
 ## 5. Telas
 
-**Login.** Fundo branco, cartão no meio da tela e manchas laranja desfocadas que seguem o mouse. No toque, elas passeiam sozinhas. E-mail, senha, Entrar e "Esqueci a senha". Sem cadastro público.
+**Login.** Fundo branco, cartão no meio da tela e manchas laranja desfocadas que seguem o mouse. No toque, elas passeiam sozinhas. E-mail, senha, Entrar, "Criar conta" e "Esqueci a senha". **Criar conta** pede nome, e-mail, senha e confirmar senha, e entra direto no app. Para entrar direto, "Confirm email" precisa estar desligado no Supabase; ligado, a tela pede para abrir o link do e-mail.
 
 **Abertura.** Só a logo, em massa laranja: os pedaços se juntam, viram as letras e levam as mordidas do V e do O. Dura 3,3 s, aparece uma vez por sessão, e um toque pula. Não aparece com movimento reduzido.
 
@@ -145,11 +145,13 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 
 **Livro.** Capa, dados, progresso, "Ler agora", "Já terminei", nota de 1 a 5, anotações com número da página e botão de três pontinhos para editar.
 
-**Trechos.** Grifos e anotações de todos os livros, com filtro Tudo, Grifos e Anotações. Tocar em um deles abre o livro. **Remover** pede confirmação; ao remover um grifo, as anotações dele continuam.
+**Comunidade.** "Além de devorar, nós compartilhamos." Publicações de até 500 letras, com um livro da estante ou um grifo marcado, curtidas, respostas e apagar o que é seu. **Perfis sugeridos** mostra todo mundo: desliza de lado no celular e no tablet, fica fixo ao lado no computador. Cada perfil tem foto, nome, selo, bio e publicações. E-mail, estante e arquivos nunca aparecem.
+
+**Grifos e anotações.** Ficam na página de cada livro, com Remover (pede confirmação; ao remover um grifo, as anotações dele continuam) e Compartilhar, que leva o grifo para a Comunidade.
 
 **Configurações.** Ajustes de leitura com prévia (tamanho, fundo e letra), atalho para foto e nome, e "Sair de todos os aparelhos".
 
-**Perfil.** Foto (trocar ou tirar), nome, e-mail e "Sair da conta". Sem telefone e sem troca de senha.
+**Perfil.** Foto (trocar ou tirar), nome, bio (até 280 letras), e-mail e "Sair da conta". Sem telefone e sem troca de senha.
 
 ## 6. Leitura
 
@@ -204,7 +206,10 @@ Todas as tabelas com `id`, `user_id` e `created_at`, salvo indicação.
 
 | Tabela | Campos |
 |---|---|
-| `profiles` | `id` (igual ao de `auth.users`), nome, foto_path, preferencias_leitor (jsonb), pastas_fixas (jsonb), verificado_em |
+| `profiles` | `id` (igual ao de `auth.users`), nome, foto_path, preferencias_leitor (jsonb), pastas_fixas (jsonb), verificado_em, bio |
+| `membros` | o que os outros veem do perfil (nome, bio, foto_path, verificado), copiado por gatilho. `oculto` tira a pessoa da comunidade |
+| `posts` | texto, trecho, cópia de título, autor e capa do livro, resposta_a |
+| `curtidas` | post_id, user_id |
 | `folders` | nome |
 | `books` | folder_id (nulo), titulo, autor, genero, paginas (nulo), status, pagina_atual, posicao, progresso (0 a 100), nota (1 a 5, nulo), etiquetas (text[]), capa_path, capa_modelo, arquivo_path (nulo), formato, iniciado_em, concluido_em |
 | `highlights` | book_id, texto, cor, posicao, pagina |

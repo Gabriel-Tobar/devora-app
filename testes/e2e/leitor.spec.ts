@@ -141,7 +141,7 @@ test("grifo e anotação ficam no lugar", async ({ page }) => {
   await page.getByRole("textbox").fill("Bonito isso.");
   await page.getByRole("button", { name: "Salvar anotação" }).click();
   await expect(page.getByText("Anotação salva.")).toBeVisible();
-  await page.goto("/trechos");
+  await page.goto(page.url().replace(/\/ler$/, ""));
   await expect(page.getByText("Bonito isso.")).toBeVisible();
   await expect(page.getByText("Parágrafo 1-1 começa aqui.")).toBeVisible();
 

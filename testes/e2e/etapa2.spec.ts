@@ -5,7 +5,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeEach(async () => { await limpar(); });
 test.afterAll(async () => { await limpar(); });
 
-test("pasta, EPUB, conferir, livro, nota, anotação, trechos e apagar", async ({ page }) => {
+test("pasta, EPUB, conferir, livro, nota, anotação e apagar", async ({ page }) => {
   await abrirConta(page, minhaConta());
   await expect(page.getByText("Adicione seu primeiro livro")).toBeVisible();
   await foto(page, "hoje-vazia", true);
@@ -55,11 +55,6 @@ test("pasta, EPUB, conferir, livro, nota, anotação, trechos e apagar", async (
   await expect(page.getByText("pág. 84")).toBeVisible();
   await foto(page, "livro", true);
   const url = page.url();
-
-  await page.goto("/trechos");
-  await expect(page.getByText("Capitu e os olhos de ressaca.")).toBeVisible();
-  await page.getByRole("link", { name: "Grifos", exact: true }).click();
-  await expect(page.getByText("Nenhum grifo ainda")).toBeVisible();
 
   await page.goto("/");
   await expect(page.getByText("Devorando agora")).toBeVisible();

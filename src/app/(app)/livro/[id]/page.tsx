@@ -7,6 +7,8 @@ import { ondeConseguir } from "@/lib/dicas/onde";
 import { buscarLivro, propsCapa } from "@/lib/livros/dados";
 import { abreNoLeitor, ehUuid, STATUS } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
+import { Confirmar } from "../../Confirmar";
+import { removerTrecho } from "../../livros-acoes";
 import { Anotar, Nota, Terminar } from "./Interacoes";
 
 
@@ -14,8 +16,9 @@ export default async function PaginaLivro({ params }: PageProps<"/livro/[id]">) 
   const { id } = await params;
   if (!ehUuid(id)) notFound();
   const { supabase } = await exigirConta();
-  const [livro, notas] = await Promise.all([
-    buscarLivro(id), supabase.from("notes").select("id, texto, pagina").eq("book_id", id).order("created_at", { ascending: false })]);
+  const [livro, grifos, notas] = await Promise.all([
+    buscarLivro(id), supabase.from("highlights").select("id, texto, cor, pagina").eq("book_id", id).order("created_at", { ascending: false }),
+    supabase.from("notes").select("id, texto, pagina").eq("book_id", id).order("created_at", { ascending: false })]);
   if (!livro) notFound();
   const onde = livro.arquivo_path ? null : ondeConseguir(livro.titulo, livro.autor);
   const le = abreNoLeitor(livro.formato);
@@ -55,16 +58,36 @@ export default async function PaginaLivro({ params }: PageProps<"/livro/[id]">) 
         <div className="linha linha-igual">
           {livro.arquivo_path ? (le ? <Botao href={`/livro/${id}/ler`}>{livro.status === "devorando" && livro.posicao ? "Continuar lendo" : "Ler agora"}</Botao> : <Botao disabled>Ler agora</Botao>) : null}
           {livro.status !== "devorado" && <Terminar id={id} />}
+          <Botao href={`/comunidade?livro=${id}`} variante="contorno">Falar sobre este livro</Botao>
         </div>
         {livro.arquivo_path && !le && <p className="secundario">O leitor ainda não abre {livro.formato?.toUpperCase()}. Seu arquivo está guardado.</p>}
       </div>
       <div className="topo"><h2>Sua nota</h2><Nota id={id} nota={livro.nota} /></div>
+      {Boolean(grifos.data?.length) && (
+        <section>
+          <h2>Grifos</h2>
+          <ul className="grifos">
+            {grifos.data!.map((g) => (
+              <li key={g.id} className="cartao trecho-item">
+                <p className="trecho trecho-texto"><mark style={{ background: g.cor }}>{g.texto}</mark></p>
+                <div className="trecho-pe">
+                  {g.pagina ? <span className="secundario">pág. {g.pagina}</span> : null}
+                  <Botao href={`/comunidade?grifo=${g.id}`} variante="contorno" aria-label={`Compartilhar grifo: ${g.texto.slice(0, 40)}`}>Compartilhar</Botao>
+                  <Confirmar botao="Remover" rotulo={`Remover grifo: ${g.texto.slice(0, 40)}`} verbo={["Remover", "Removendo"]}
+                    pergunta="Remover este grifo? Ele também some do livro." acao={removerTrecho.bind(null, "grifo", g.id)} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section>
         <h2>Anotações</h2>
         <Anotar id={id} pagina={livro.pagina_atual} />
         {Boolean(notas.data?.length) && (
           <ul className="anotacoes">
-            {notas.data!.map((n) => <li key={n.id}><span className="secundario">{n.pagina ? `pág. ${n.pagina}` : "geral"}</span><p>{n.texto}</p></li>)}
+            {notas.data!.map((n) => <li key={n.id}><span className="secundario">{n.pagina ? `pág. ${n.pagina}` : "geral"}</span><div><p>{n.texto}</p>
+              <Confirmar botao="Remover" rotulo={`Remover anotação: ${n.texto.slice(0, 40)}`} verbo={["Remover", "Removendo"]} pergunta="Remover esta anotação?" acao={removerTrecho.bind(null, "anotacao", n.id)} /></div></li>)}
           </ul>
         )}
       </section>

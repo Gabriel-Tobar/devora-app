@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { limitar } from "@/componentes/Barra";
 import { corDaCapa } from "@/componentes/Capa";
-import { caminhoInterno, mensagemDeLogin, validarNovaSenha } from "@/lib/acesso";
+import { caminhoInterno, mensagemDeCadastro, mensagemDeLogin, validarNovaConta, validarNovaSenha } from "@/lib/acesso";
 
 describe("caminhoInterno", () => {
   it("aceita caminho do próprio app", () => expect(caminhoInterno("/nova-senha")).toBe("/nova-senha"));
@@ -17,6 +17,17 @@ describe("senha e login", () => {
   });
   it("não revela se o e-mail existe", () =>
     expect(mensagemDeLogin({ code: "invalid_credentials", status: 400 })).toBe("E-mail ou senha incorretos."));
+});
+
+describe("criar conta", () => {
+  const boa = { nome: "Ana", email: "ana@exemplo.com", senha: "12345678", repetida: "12345678" };
+  it("aceita os quatro campos certos", () => expect(validarNovaConta(boa)).toBeNull());
+  it("aponta o que falta", () => {
+    expect(validarNovaConta({ ...boa, nome: "" })).toMatch(/nome/);
+    expect(validarNovaConta({ ...boa, email: "ana@" })).toMatch(/e-mail/);
+    expect(validarNovaConta({ ...boa, repetida: "outra" })).toMatch(/não são iguais/);
+  });
+  it("e-mail repetido leva ao login", () => expect(mensagemDeCadastro({ code: "user_already_exists" })).toMatch(/já tem conta/));
 });
 
 describe("progresso e cor da capa", () => {

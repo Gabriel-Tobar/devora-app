@@ -19,8 +19,16 @@ test("nenhuma tela passa da largura, de 320 a 1920", async ({ page }) => {
   await page.getByRole("button", { name: "Salvar livro" }).click();
   await expect(page).toHaveURL(/\/livro\//);
   const livro = new URL(page.url()).pathname;
+  await page.goto("/comunidade");
+  await page.getByRole("textbox", { name: "Nova publicação" }).fill(`Otorrinolaringologicamente${"o".repeat(120)}`);
+  await page.getByRole("combobox").click();
+  await page.getByRole("option", { name: /Otorrino/ }).click();
+  await page.getByRole("button", { name: "Publicar" }).click();
+  await expect(page.getByText("Publicado.")).toBeVisible();
+  await page.goto("/perfil");
+  const eu = (await page.getByRole("link", { name: "Ver meu perfil" }).getAttribute("href"))!.split("/").pop();
   const falhas: string[] = [];
-  for (const rota of ["/", "/estante", "/estante/pastas", "/estante/todos", "/adicionar", "/trechos", "/perfil", "/configuracoes", livro, `${livro}/editar`, `${livro}/ler`]) {
+  for (const rota of ["/", "/estante", "/estante/pastas", "/estante/todos", "/adicionar", "/comunidade", "/comunidade/perfis", `/comunidade/perfil/${eu}`, "/perfil", "/configuracoes", livro, `${livro}/editar`, `${livro}/ler`]) {
     await page.goto(rota);
     await expect(page.locator(rota.endsWith("/ler") ? ".leitor-pe" : ".conteudo h1, .conteudo h2").first()).toBeAttached();
     for (const width of LARGURAS) {
@@ -34,6 +42,7 @@ test("nenhuma tela passa da largura, de 320 a 1920", async ({ page }) => {
       });
       if (sobra) falhas.push(`${rota} em ${width}: ${sobra}`);
       if (rota === "/" && [320, 768, 1280].includes(width)) await foto(page, `hoje-${width}`, true);
+      if (rota === "/comunidade" && [320, 768, 1024, 1280, 1920].includes(width)) await foto(page, `comunidade-${width}`);
     }
   }
   expect(falhas).toEqual([]);
