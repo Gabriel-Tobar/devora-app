@@ -4,21 +4,34 @@ import { Botao } from "@/componentes/Botao";
 import { Capa } from "@/componentes/Capa";
 import { Icone } from "@/componentes/Icones";
 import { Logo } from "@/componentes/Logo";
+import { CATALOGO, DICAS_DE_LEITURA } from "@/lib/dicas/catalogo";
+import { escolherIndicacao, hojeEmSaoPaulo, sorte } from "@/lib/dicas/escolha";
+import { tempoDeLeitura } from "@/lib/leitura/conta";
 import { buscarPerfil, listarLivros, listarPastas, propsCapa } from "@/lib/livros/dados";
+import { abreNoLeitor } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
 import { GradeLivros } from "./GradeLivros";
+import { ProximaMordida } from "./ProximaMordida";
 
 export default async function PaginaHoje() {
   const { supabase } = await exigirConta();
-  const [livros, pastas, perfil, notas] = await Promise.all([
+  const [livros, pastas, perfil, notas, respostas, grifos] = await Promise.all([
     listarLivros(), listarPastas(), buscarPerfil(),
     supabase.from("notes").select("id, texto, pagina, book_id").order("created_at", { ascending: false }).limit(3),
+    supabase.from("recommendations").select("titulo, resposta").order("respondida_em", { ascending: false }),
+    supabase.from("highlights").select("texto, pagina, book_id").order("created_at", { ascending: false }).limit(200),
   ]);
   const lendo = livros.filter((l) => l.status === "devorando")
     .sort((a, b) => (b.iniciado_em ?? "").localeCompare(a.iniciado_em ?? ""));
   const fila = livros.filter((l) => l.status === "fila");
   const atual = lendo[0];
   const paginas = livros.reduce((n, l) => n + l.pagina_atual, 0);
+
+  const dia = hojeEmSaoPaulo();
+  const mordida = escolherIndicacao(CATALOGO, livros, respostas.data ?? [], `${dia}|${perfil.id}`);
+  const dica = DICAS_DE_LEITURA[Math.floor(Date.parse(dia) / 86_400_000) % DICAS_DE_LEITURA.length];
+  const relembrar = grifos.data?.length ? grifos.data[Math.floor(sorte(`${dia}|${perfil.id}`) * grifos.data.length)] : null;
+  const faltam = atual?.paginas ? atual.paginas - atual.pagina_atual : 0;
 
   const numeros = [
     [livros.length, "na estante"], [lendo.length, "devorando"],
@@ -46,10 +59,12 @@ export default async function PaginaHoje() {
           <div className="atual-texto">
             <p>Devorando agora</p>
             <h2 className="titulo-grande">{atual.titulo}</h2>
-            <p className="atual-pagina">{atual.paginas ? `Página ${atual.pagina_atual} de ${atual.paginas}` : `${Math.round(atual.progresso)}% lido`}</p>
+            <p className="atual-pagina">{atual.paginas ? `Página ${atual.pagina_atual} de ${atual.paginas}` : `${Math.round(atual.progresso)}% lido`}{faltam > 0 && <span> · faltam cerca de {tempoDeLeitura(faltam)}</span>}</p>
             <Barra valor={atual.progresso} rotulo={`Progresso de ${atual.titulo}`} sobre="laranja" />
           </div>
-          <Botao href={`/livro/${atual.id}`} variante="claro" largo>Abrir livro</Botao>
+          {atual.arquivo_path && abreNoLeitor(atual.formato)
+            ? <Botao href={`/livro/${atual.id}/ler`} variante="claro" largo>Continuar lendo</Botao>
+            : <Botao href={`/livro/${atual.id}`} variante="claro" largo>Abrir livro</Botao>}
         </section>
       ) : (
         <section className="cartao cartao-laranja proximo">
@@ -62,6 +77,23 @@ export default async function PaginaHoje() {
           </div>
         </section>
       )}
+
+      <section>
+        <h2>Próxima mordida</h2>
+        <div className={mordida ? "mordidas" : undefined}>
+          {mordida && <ProximaMordida key={mordida.indicacao.titulo} {...mordida} />}
+          <div className="mordidas-lado">
+            <aside className="cartao cartao-laranja dica" aria-label="Dica do dia"><strong>Dica do dia</strong><p>{dica}</p></aside>
+            {relembrar && (
+              <Link href={`/livro/${relembrar.book_id}`} className="cartao trecho">
+                <strong>Para relembrar</strong>
+                <span className="trecho-texto">{relembrar.texto}</span>
+                <span className="secundario">{livros.find((l) => l.id === relembrar.book_id)?.titulo}{relembrar.pagina ? `, pág. ${relembrar.pagina}` : ""}</span>
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
 
       <section aria-label="Seus números">
         <dl className="numeros">

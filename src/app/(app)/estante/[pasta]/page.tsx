@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Botao } from "@/componentes/Botao";
 import { Icone } from "@/componentes/Icones";
-import { listarLivros, listarPastas } from "@/lib/livros/dados";
-import { contar } from "@/lib/livros/regras";
+import { buscarPerfil, listarLivros, listarPastas } from "@/lib/livros/dados";
+import { contar, ehFixa } from "@/lib/livros/regras";
 import { Confirmar } from "../../Confirmar";
 import { GradeLivros } from "../../GradeLivros";
 import { apagarPasta } from "../../livros-acoes";
@@ -12,9 +12,9 @@ export const metadata: Metadata = { title: "Pasta" };
 
 export default async function PaginaPasta({ params }: PageProps<"/estante/[pasta]">) {
   const { pasta: id } = await params;
-  const [livros, pastas] = await Promise.all([listarLivros(), listarPastas()]);
+  const [livros, pastas, { fixas }] = await Promise.all([listarLivros(), listarPastas(), buscarPerfil()]);
   const propria = pastas.find((p) => p.id === id);
-  const nome = id === "todos" ? "Todos os livros" : id === "quero-ler" ? "Quero ler" : propria?.nome;
+  const nome = ehFixa(id) ? fixas[id].nome : propria?.nome;
   if (!nome) notFound();
   const dentro = livros.filter((l) => (id === "todos" ? l.arquivo_path : id === "quero-ler" ? !l.arquivo_path : l.folder_id === id));
   const adicionar = propria ? `/adicionar?pasta=${id}` : "/adicionar";
@@ -33,9 +33,10 @@ export default async function PaginaPasta({ params }: PageProps<"/estante/[pasta
           {id !== "quero-ler" && <Botao href={adicionar}>Adicionar livro</Botao>}
         </div>
       )}
-      {propria && (
-        <div><Confirmar botao="Apagar pasta" pergunta={`Apagar a pasta ${propria.nome}? Os livros continuam na estante.`} acao={apagarPasta.bind(null, propria.id)} /></div>
-      )}
+      <div className="linha">
+        <Botao href="/estante/pastas" variante="contorno">Editar pastas</Botao>
+        <Confirmar botao="Apagar pasta" pergunta={`Apagar a pasta ${nome}? Os livros continuam na estante.`} acao={apagarPasta.bind(null, id, true)} />
+      </div>
     </div>
   );
 }

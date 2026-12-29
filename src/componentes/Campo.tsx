@@ -13,11 +13,6 @@ export function Campo({ rotulo, ajuda, ...input }: Rotulo & { ajuda?: string } &
   );
 }
 
-export function Selecao({ rotulo, ...select }: Rotulo & ComponentProps<"select">) {
-  const id = useId();
-  return <div className="campo"><label htmlFor={id}>{rotulo}</label><select id={id} {...select} /></div>;
-}
-
 export function AreaTexto({ rotulo, ...area }: Rotulo & ComponentProps<"textarea">) {
   const id = useId();
   return <div className="campo"><label htmlFor={id}>{rotulo}</label><textarea id={id} rows={3} {...area} /></div>;

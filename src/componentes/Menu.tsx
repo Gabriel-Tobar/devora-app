@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { Avatar } from "./Avatar";
 import { Botao } from "./Botao";
 import { Icone, type NomeIcone } from "./Icones";
@@ -20,12 +21,16 @@ const ABAS: Aba[] = [
 
 /** Embaixo e só com ícones no celular e no tablet; aberta na lateral no laptop. */
 export function Menu({ nome, foto }: { nome: string; foto: string | null }) {
-  const caminho = usePathname();
+  const atual = usePathname();
+  // O item acende no clique, sem esperar a tela chegar.
+  const [indo, setIndo] = useState<{ de: string; para: string } | null>(null);
+  const caminho = indo?.de === atual ? indo.para : atual;
   const dentro = (r: string) => caminho === r || caminho.startsWith(`${r}/`);
   const ativa = (a: Aba) => (a.rota === "/" ? caminho === "/" : dentro(a.rota) || (a.filhas ? dentro(a.filhas) : false));
 
   const item = (a: Aba, className = "") => (
-    <Botao key={a.rota} href={a.rota} variante="icone" className={className} aria-label={a.nome}
+    <Botao key={a.rota} href={a.rota} prefetch variante="icone"
+      onClick={(e: React.MouseEvent) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) setIndo({ de: atual, para: a.rota }); }} className={className} aria-label={a.nome}
       aria-current={ativa(a) ? "page" : undefined}>
       <Icone nome={a.icone} />
       <span className="menu-nome">{a.nome}</span>

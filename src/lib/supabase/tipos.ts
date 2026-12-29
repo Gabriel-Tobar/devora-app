@@ -8,6 +8,7 @@ type Base = { id: string; user_id: string; created_at: string };
 
 type Perfil = {
   id: string; created_at: string; nome: string; foto_path: string | null; preferencias_leitor: NonNullable<Json>;
+  pastas_fixas: NonNullable<Json>;
 };
 export type Pasta = Base & { nome: string };
 export type Livro = Base & {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contraste, lerPreferencias, PADRAO } from "@/lib/leitor";
-import { aoMudarStatus, ehUuid, oQueFalta, problemaDoArquivo, rotuloDoLivro, separarEtiquetas, textoFalta } from "@/lib/livros/regras";
+import { aoMudarStatus, ehUuid, juntarEtiquetas, lerFixas, oQueFalta, problemaDoArquivo, rotuloDoLivro, textoFalta } from "@/lib/livros/regras";
 
 const cheio = { titulo: "T", autor: "A", genero: "G", paginas: 10, capa_modelo: "laranja", capa_path: null };
 const bytes = (s: string) => new TextEncoder().encode(s);
@@ -12,7 +12,12 @@ describe("validação do formulário", () => {
       .toBe("Falta: capa, título, autor, gênero, número de páginas."));
   it.each([0, -1, 1.5, NaN])("páginas %j não passa", (paginas) => expect(oQueFalta({ ...cheio, paginas }, true)).toEqual(["número de páginas"]));
   it("sem arquivo, páginas em branco é aceito", () => expect(oQueFalta({ ...cheio, paginas: null }, false)).toEqual([]));
-  it("limpa etiquetas repetidas e vazias", () => expect(separarEtiquetas("a, b,, a ,")).toEqual(["a", "b"]));
+  it("junta etiquetas sem repetir", () => expect(juntarEtiquetas(["Favorito", " "], ["favorito ", "Praia"])).toEqual(["Favorito", "Praia"]));
+  it("pastas fixas: nome mudado, oculta e valor ruim", () => {
+    expect(lerFixas({ todos: { nome: "Tudo", oculta: true } }).todos).toMatchObject({ nome: "Tudo", oculta: true });
+    expect(lerFixas({ todos: { nome: 5, oculta: "sim" } }).todos).toMatchObject({ nome: "Todos os livros", oculta: false });
+    expect(lerFixas(null)["quero-ler"].nome).toBe("Quero ler");
+  });
 });
 
 describe("arquivo", () => {

@@ -4,6 +4,8 @@ import type { Livro, StatusLivro } from "@/lib/supabase/tipos";
 
 export const FORMATOS = ["epub", "pdf", "mobi", "azw3", "fb2", "cbz", "txt"] as const;
 export type Formato = (typeof FORMATOS)[number];
+/** Formatos que o leitor já abre. Os outros chegam na etapa 5. */
+export const abreNoLeitor = (f: string | null): f is "epub" | "pdf" => f === "epub" || f === "pdf";
 export const TAMANHO_MAXIMO = 50 * 1024 * 1024;
 
 export const STATUS: Record<StatusLivro, string> = {
@@ -54,8 +56,34 @@ export function problemaDoArquivo(nome: string, tamanho: number, inicio: Uint8Ar
 export const tituloDoNome = (nome: string) =>
   nome.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
 
-export const separarEtiquetas = (texto: string) =>
-  [...new Set(texto.split(",").map((e) => e.trim()).filter(Boolean))].slice(0, 20);
+/** Etiquetas que já vêm prontas. As que a pessoa cria passam a aparecer junto. */
+export const ETIQUETAS_PRONTAS = ["Devorar", "Devorados", "Favorito", "Reler", "Emprestado"];
+const chave = (e: string) => e.trim().toLocaleLowerCase("pt-BR");
+
+/** Junta listas sem repetir, ignorando maiúsculas e espaços. */
+export function juntarEtiquetas(...listas: string[][]) {
+  const vistas = new Map<string, string>();
+  for (const e of listas.flat()) if (e.trim() && !vistas.has(chave(e))) vistas.set(chave(e), e.trim().slice(0, 40));
+  return [...vistas.values()];
+}
+
+export const FIXAS = {
+  todos: { nome: "Todos os livros", vazia: "Tudo o que você adicionar" },
+  "quero-ler": { nome: "Quero ler", vazia: "Livros ainda sem arquivo" },
+} as const;
+export type IdFixa = keyof typeof FIXAS;
+export type PastaFixa = { id: IdFixa; nome: string; vazia: string; oculta: boolean };
+export const ehFixa = (id: string): id is IdFixa => Object.hasOwn(FIXAS, id);
+
+/** Aceita qualquer coisa vinda do banco e devolve as duas pastas fixas. */
+export function lerFixas(valor: unknown): Record<IdFixa, PastaFixa> {
+  const v = (valor && typeof valor === "object" ? valor : {}) as Record<string, { nome?: unknown; oculta?: unknown } | undefined>;
+  const ler = (id: IdFixa): PastaFixa => {
+    const nome = v[id]?.nome;
+    return { ...FIXAS[id], id, nome: (typeof nome === "string" && nome.trim().slice(0, 80)) || FIXAS[id].nome, oculta: v[id]?.oculta === true };
+  };
+  return { todos: ler("todos"), "quero-ler": ler("quero-ler") };
+}
 
 /** Datas e progresso que mudam junto com o status. */
 export function aoMudarStatus(

@@ -10,9 +10,12 @@ export function NovaPasta({ aberta: inicial }: { aberta: boolean }) {
   const [estado, acao, enviando] = useActionState(criarPasta, {});
   return (
     <>
-      <header className="topo">
+      <header className="topo topo-quebra">
         <h1>Estante</h1>
-        {!aberta && <Botao onClick={() => setAberta(true)}>Nova pasta</Botao>}
+        <div className="linha">
+          <Botao href="/estante/pastas" variante="contorno">Editar pastas</Botao>
+          {!aberta && <Botao onClick={() => setAberta(true)}>Nova pasta</Botao>}
+        </div>
       </header>
       {aberta && (
         <form action={acao} className="cartao pilha">

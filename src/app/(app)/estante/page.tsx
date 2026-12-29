@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Botao } from "@/componentes/Botao";
 import { Capa, corDaCapa } from "@/componentes/Capa";
-import { listarLivros, listarPastas, propsCapa } from "@/lib/livros/dados";
+import { buscarPerfil, listarLivros, listarPastas, propsCapa } from "@/lib/livros/dados";
 import { contar } from "@/lib/livros/regras";
 import { GradeLivros } from "../GradeLivros";
 import { NovaPasta } from "./NovaPasta";
@@ -10,16 +10,18 @@ import { NovaPasta } from "./NovaPasta";
 export const metadata: Metadata = { title: "Estante" };
 
 export default async function PaginaEstante({ searchParams }: PageProps<"/estante">) {
-  const [livros, pastas, { nova }] = await Promise.all([listarLivros(), listarPastas(), searchParams]);
+  const [livros, pastas, { fixas }, { nova }] = await Promise.all([listarLivros(), listarPastas(), buscarPerfil(), searchParams]);
   const lista = [
-    { id: "todos", nome: "Todos os livros", vazia: "Tudo o que você adicionar", livros: livros.filter((l) => l.arquivo_path) },
-    ...pastas.map((p) => ({ id: p.id, nome: p.nome, vazia: "Pasta vazia", livros: livros.filter((l) => l.folder_id === p.id) })),
-    { id: "quero-ler", nome: "Quero ler", vazia: "Livros ainda sem arquivo", livros: livros.filter((l) => !l.arquivo_path) },
-  ];
+    { ...fixas.todos, livros: livros.filter((l) => l.arquivo_path) },
+    ...pastas.map((p) => ({ id: p.id, nome: p.nome, vazia: "Pasta vazia", oculta: false, livros: livros.filter((l) => l.folder_id === p.id) })),
+    { ...fixas["quero-ler"], livros: livros.filter((l) => !l.arquivo_path) },
+  ].filter((p) => !p.oculta);
+  // Sem "Todos os livros", a lista de baixo mostra tudo: nenhum livro fica sem caminho.
+  const tudo = fixas.todos.oculta;
   return (
     <div className="secoes">
       <NovaPasta key={String(nova)} aberta={nova === "1"} />
-      <ul className="pastas">
+      {lista.length > 0 && <ul className="pastas">
         {lista.map((p) => (
           <li key={p.id}>
             <Link href={`/estante/${p.id}`} className="pasta">
@@ -31,10 +33,10 @@ export default async function PaginaEstante({ searchParams }: PageProps<"/estant
             </Link>
           </li>
         ))}
-      </ul>
+      </ul>}
       <section>
-        <h2>Chegaram há pouco</h2>
-        {livros.length ? <GradeLivros livros={livros.slice(0, 6)} /> : (
+        <h2>{tudo ? "Seus livros" : "Chegaram há pouco"}</h2>
+        {livros.length ? <GradeLivros livros={tudo ? livros : livros.slice(0, 6)} /> : (
           <div className="cartao vazio">
             <h3>Sua estante está esperando</h3>
             <p className="secundario">Escolha um arquivo do aparelho. O Devora preenche capa, título e autor, e você só confere.</p>

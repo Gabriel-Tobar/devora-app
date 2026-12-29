@@ -5,7 +5,7 @@ import { Botao } from "@/componentes/Botao";
 import { Capa } from "@/componentes/Capa";
 import { Icone } from "@/componentes/Icones";
 import { buscarLivro, propsCapa } from "@/lib/livros/dados";
-import { ehUuid, STATUS } from "@/lib/livros/regras";
+import { abreNoLeitor, ehUuid, STATUS } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
 import { Anotar, Nota, Terminar } from "./Interacoes";
 
@@ -18,6 +18,7 @@ export default async function PaginaLivro({ params }: PageProps<"/livro/[id]">) 
   const [livro, notas] = await Promise.all([
     buscarLivro(id), supabase.from("notes").select("id, texto, pagina").eq("book_id", id).order("created_at", { ascending: false })]);
   if (!livro) notFound();
+  const le = abreNoLeitor(livro.formato);
 
   return (
     <div className="secoes estreito">
@@ -41,10 +42,10 @@ export default async function PaginaLivro({ params }: PageProps<"/livro/[id]">) 
         </div>
         <Barra valor={livro.progresso} rotulo="Progresso da leitura" />
         <div className="linha linha-igual">
-          {livro.arquivo_path ? <Botao disabled>Ler agora</Botao> : <Botao href={`/adicionar?livro=${id}`}>Adicionar arquivo</Botao>}
+          {livro.arquivo_path ? (le ? <Botao href={`/livro/${id}/ler`}>{livro.status === "devorando" && livro.posicao ? "Continuar lendo" : "Ler agora"}</Botao> : <Botao disabled>Ler agora</Botao>) : <Botao href={`/adicionar?livro=${id}`}>Adicionar arquivo</Botao>}
           {livro.status !== "devorado" && <Terminar id={id} />}
         </div>
-        {livro.arquivo_path && <p className="secundario">O leitor ainda está em construção. Seu arquivo já está guardado.</p>}
+        {livro.arquivo_path && !le && <p className="secundario">O leitor ainda não abre {livro.formato?.toUpperCase()}. Seu arquivo está guardado.</p>}
       </div>
       <div className="topo"><h2>Sua nota</h2><Nota id={id} nota={livro.nota} /></div>
       <section>

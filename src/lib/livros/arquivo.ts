@@ -1,6 +1,7 @@
-import { strFromU8, unzip, type UnzipFileInfo } from "fflate";
 import { reduzirImagem } from "../imagem";
+import { carregarPdfjs } from "./pdfjs";
 import { formatoDoArquivo, problemaDoArquivo, tituloDoNome } from "./regras";
+import { abrirZip, caminhoNoZip, lerXml, nomeDoOpf, porNome } from "./zip";
 
 export type DadosDoArquivo = {
   titulo: string; autor: string; genero: string; paginas: number | null; estimada: boolean; capa: Blob | null;
@@ -10,26 +11,9 @@ export type DadosDoArquivo = {
 export class ErroDeArquivo extends Error {}
 
 const BYTES_POR_PAGINA = 2300; // cerca de 1.800 letras, mais as marcações do HTML
-const LIMITE_INTERNO = 25 * 1024 * 1024; // contra zip que cresce demais ao abrir
 
-function abrirZip(dados: Uint8Array, quais: (f: UnzipFileInfo) => boolean) {
-  return new Promise<Record<string, Uint8Array>>((ok, falha) =>
-    unzip(dados, { filter: (f) => f.originalSize < LIMITE_INTERNO && quais(f) }, (e, r) => (e ? falha(e) : ok(r))));
-}
-
-const xml = (dados: Uint8Array) => new DOMParser().parseFromString(strFromU8(dados), "application/xml");
-const porNome = (raiz: Document | Element, nome: string) => [...raiz.getElementsByTagNameNS("*", nome)];
 const texto = (raiz: Document, nome: string) =>
   porNome(raiz, nome).map((e) => e.textContent?.replace(/\s+/g, " ").trim() ?? "").filter(Boolean);
-
-function caminhoNoZip(base: string, href: string) {
-  const partes = base.split("/").slice(0, -1);
-  for (const p of decodeURIComponent(href.split("#")[0]).split("/")) {
-    if (p === "..") partes.pop();
-    else if (p !== ".") partes.push(p);
-  }
-  return partes.join("/");
-}
 
 async function lerEpub(dados: Uint8Array): Promise<Partial<DadosDoArquivo>> {
   let bytesDeTexto = 0;
@@ -40,13 +24,12 @@ async function lerEpub(dados: Uint8Array): Promise<Partial<DadosDoArquivo>> {
 
   // Fontes embaralhadas são comuns e não travam a leitura; qualquer outra cifra é DRM.
   const cifra = inicio["META-INF/encryption.xml"];
-  if (cifra && porNome(xml(cifra), "EncryptionMethod").some((m) => !/(#RC|embedding)$/.test(m.getAttribute("Algorithm") ?? "")))
+  if (cifra && porNome(lerXml(cifra), "EncryptionMethod").some((m) => !/(#RC|embedding)$/.test(m.getAttribute("Algorithm") ?? "")))
     throw new ErroDeArquivo("Esse livro tem proteção (DRM) e não abre no Devora.");
 
-  const container = inicio["META-INF/container.xml"];
-  const opfNome = container && porNome(xml(container), "rootfile")[0]?.getAttribute("full-path");
+  const opfNome = nomeDoOpf(inicio["META-INF/container.xml"]);
   if (!opfNome || !inicio[opfNome]) throw new ErroDeArquivo("Esse EPUB parece danificado.");
-  const opf = xml(inicio[opfNome]);
+  const opf = lerXml(inicio[opfNome]);
 
   const itens = porNome(opf, "item");
   const idCapa = porNome(opf, "meta").find((m) => m.getAttribute("name") === "cover")?.getAttribute("content");
@@ -60,7 +43,7 @@ async function lerEpub(dados: Uint8Array): Promise<Partial<DadosDoArquivo>> {
     try {
       const nome = caminhoNoZip(opfNome, itemCapa.getAttribute("href") ?? "");
       const achada = (await abrirZip(dados, (f) => f.name === nome))[nome];
-      if (achada) capa = new Blob([achada as Uint8Array<ArrayBuffer>], { type: tipo });
+      if (achada) capa = new Blob([achada], { type: tipo });
     } catch {
       // Endereço de capa inválido não impede o livro de entrar.
     }
@@ -72,9 +55,7 @@ async function lerEpub(dados: Uint8Array): Promise<Partial<DadosDoArquivo>> {
 }
 
 async function lerPdf(dados: Uint8Array): Promise<Partial<DadosDoArquivo>> {
-  const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-  const tarefa = pdfjs.getDocument({ data: dados });
+  const tarefa = (await carregarPdfjs()).getDocument({ data: dados });
   try {
     const doc = await tarefa.promise;
     const info = (await doc.getMetadata().catch(() => null))?.info as { Title?: string; Author?: string; Subject?: string } | undefined;
@@ -120,7 +101,7 @@ export async function lerArquivo(arquivo: File): Promise<DadosDoArquivo> {
     lido = { paginas: Math.max(1, Math.round(arquivo.size / 1800)), estimada: true };
   }
   // Capa que não abre vira "sem capa", e a pessoa usa uma pronta.
-  const capa = lido.capa ? await reduzirImagem(lido.capa, 800, 1200).catch(() => null) : null;
+  const capa = lido.capa ? await reduzirImagem(lido.capa, 500, 750).catch(() => null) : null;
   return {
     titulo: lido.titulo || tituloDoNome(arquivo.name), autor: lido.autor || "", genero: lido.genero || "",
     paginas: lido.paginas ?? null, estimada: lido.estimada ?? false, capa,

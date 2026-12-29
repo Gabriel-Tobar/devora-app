@@ -3,16 +3,20 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MODELOS } from "@/componentes/Capa";
-import { aoMudarStatus, FORMATOS, oQueFalta, STATUS, textoFalta, type CamposLivro, type Formato } from "@/lib/livros/regras";
+import { CATALOGO } from "@/lib/dicas/catalogo";
+import { aoMudarStatus, ehFixa, FORMATOS, juntarEtiquetas, lerFixas, oQueFalta, STATUS, textoFalta, type CamposLivro, type Formato } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
 
 export type Resposta = { erro?: string; ok?: string };
 const FALHOU = { erro: "Não deu para salvar. Tente de novo." };
 
+const problemaNoNome = (nome: string) =>
+  !nome ? "Falta: nome da pasta." : nome.length > 80 ? "Use até 80 caracteres no nome." : null;
+
 export async function criarPasta(_: Resposta, dados: FormData): Promise<Resposta> {
   const nome = String(dados.get("nome") ?? "").trim();
-  if (!nome) return { erro: "Falta: nome da pasta." };
-  if (nome.length > 80) return { erro: "Use até 80 caracteres no nome." };
+  const problema = problemaNoNome(nome);
+  if (problema) return { erro: problema };
   const { supabase } = await exigirConta();
   const { data, error } = await supabase.from("folders").insert({ nome }).select("id").single();
   if (error) return FALHOU;
@@ -20,12 +24,61 @@ export async function criarPasta(_: Resposta, dados: FormData): Promise<Resposta
   redirect(`/estante/${data.id}`);
 }
 
-export async function apagarPasta(id: string): Promise<Resposta> {
-  const { supabase } = await exigirConta();
-  const { error } = await supabase.from("folders").delete().eq("id", id);
-  if (error) return FALHOU;
+/** As fixas não são linhas em folders: nome e "oculta" ficam no perfil. */
+async function mudarFixas(mudanca: Partial<Record<string, { nome?: string; oculta?: boolean }>>) {
+  const { supabase, id } = await exigirConta();
+  const { data } = await supabase.from("profiles").select("pastas_fixas").eq("id", id).single();
+  if (!data) return false;
+  const atuais = lerFixas(data.pastas_fixas);
+  const novas = Object.fromEntries(Object.values(atuais).map((f) => {
+    const { nome, oculta } = { ...f, ...mudanca[f.id] };
+    return [f.id, { nome, oculta }];
+  }));
+  const r = await supabase.from("profiles").update({ pastas_fixas: novas }).eq("id", id).select("id");
+  return !r.error && r.data.length === 1;
+}
+
+export async function renomearPasta(id: string, nomeNovo: string): Promise<Resposta> {
+  const nome = nomeNovo.trim();
+  const problema = problemaNoNome(nome);
+  if (problema) return { erro: problema };
+  if (ehFixa(id)) {
+    if (!(await mudarFixas({ [id]: { nome } }))) return FALHOU;
+  } else {
+    const { supabase } = await exigirConta();
+    const { data, error } = await supabase.from("folders").update({ nome }).eq("id", id).select("id");
+    if (error || data.length !== 1) return FALHOU;
+  }
   revalidatePath("/", "layout");
-  redirect("/estante");
+  return { ok: "Nome salvo." };
+}
+
+/** Os livros continuam na estante. Pasta fixa some, e dá para trazer de volta. */
+export async function apagarPasta(id: string, voltar = false): Promise<Resposta> {
+  if (ehFixa(id)) {
+    if (!(await mudarFixas({ [id]: { oculta: true } }))) return FALHOU;
+  } else {
+    const { supabase } = await exigirConta();
+    const { error } = await supabase.from("folders").delete().eq("id", id);
+    if (error) return FALHOU;
+  }
+  revalidatePath("/", "layout");
+  if (voltar) redirect("/estante");
+  return { ok: "Pasta apagada." };
+}
+
+export async function apagarTodasAsPastas(): Promise<Resposta> {
+  const { supabase, id } = await exigirConta();
+  const { error } = await supabase.from("folders").delete().eq("user_id", id);
+  if (error || !(await mudarFixas({ todos: { oculta: true }, "quero-ler": { oculta: true } }))) return FALHOU;
+  revalidatePath("/", "layout");
+  return { ok: "Pastas apagadas. Os livros continuam na estante." };
+}
+
+export async function trazerPastasFixas(): Promise<Resposta> {
+  if (!(await mudarFixas({ todos: { oculta: false }, "quero-ler": { oculta: false } }))) return FALHOU;
+  revalidatePath("/", "layout");
+  return { ok: "Pastas de volta." };
 }
 
 export type PedidoSalvar = CamposLivro & { id: string; novo: boolean; arquivo?: { path: string; formato: Formato } };
@@ -41,7 +94,7 @@ export async function salvarLivro(p: PedidoSalvar): Promise<Resposta> {
   const campos = {
     titulo: p.titulo.trim().slice(0, 300), autor: p.autor.trim().slice(0, 300), genero: p.genero.trim().slice(0, 80),
     paginas: p.paginas, folder_id: p.folder_id, status: p.status,
-    etiquetas: p.etiquetas.slice(0, 20).map((e) => e.slice(0, 40)),
+    etiquetas: juntarEtiquetas(p.etiquetas).slice(0, 20),
     capa_path: p.capa_path, capa_modelo: MODELOS.find((m) => m === p.capa_modelo) ?? null,
   };
   const falta = oQueFalta(campos, Boolean(p.arquivo ?? atual?.arquivo_path));
@@ -77,6 +130,29 @@ export async function apagarLivro(id: string): Promise<Resposta> {
   redirect("/estante");
 }
 
+/** Os três botões da recomendação. A resposta fica guardada e já aparece outra. */
+export async function responderIndicacao(titulo: string, resposta: "quero" | "ja_li" | "nao_curti"): Promise<Resposta> {
+  const i = CATALOGO.find((c) => c.titulo === titulo);
+  if (!i || !["quero", "ja_li", "nao_curti"].includes(resposta)) return FALHOU;
+  const { supabase } = await exigirConta();
+  const agora = new Date().toISOString();
+  if (resposta !== "nao_curti") {
+    const { data: tem } = await supabase.from("books").select("id").eq("titulo", i.titulo).limit(1);
+    if (!tem?.length) {
+      const { error } = await supabase.from("books").insert({
+        titulo: i.titulo, autor: i.autor, genero: i.genero, capa_modelo: i.capa,
+        ...(resposta === "ja_li" ? { status: "devorado" as const, progresso: 100, iniciado_em: agora, concluido_em: agora } : {}),
+      });
+      if (error) return FALHOU;
+    }
+  }
+  const { error } = await supabase.from("recommendations")
+    .insert({ titulo: i.titulo, autor: i.autor, motivo: i.resumo, resposta, respondida_em: agora });
+  if (error) return FALHOU;
+  revalidatePath("/", "layout");
+  return {};
+}
+
 export async function terminarLivro(id: string): Promise<Resposta> {
   const { supabase } = await exigirConta();
   const { data: l } = await supabase.from("books").select("*").eq("id", id).maybeSingle();
@@ -103,7 +179,8 @@ export async function anotar(id: string, _: Resposta, dados: FormData): Promise<
   if (!texto) return { erro: "Escreva a anotação antes de salvar." };
   if (pagina !== null && (!Number.isInteger(pagina) || pagina < 1)) return { erro: "Confira o número da página." };
   const { supabase } = await exigirConta();
-  const { error } = await supabase.from("notes").insert({ book_id: id, texto, pagina });
+  const highlight_id = String(dados.get("grifo") ?? "") || null;
+  const { error } = await supabase.from("notes").insert({ book_id: id, texto, pagina, highlight_id });
   if (error) return FALHOU;
   revalidatePath("/", "layout");
   return { ok: "Anotação salva." };

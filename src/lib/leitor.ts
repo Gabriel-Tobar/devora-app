@@ -29,3 +29,6 @@ export function contraste(a: string, b: string) {
   const [x, y] = [luz(a), luz(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 }
+
+export const CORES_GRIFO = [["#FF9A6E", "Laranja"], ["#FFD9C7", "Pêssego"], ["#D2CEC7", "Cinza"]] as const;
+export const CORES: string[] = CORES_GRIFO.map(([c]) => c);

@@ -21,12 +21,12 @@ const PASSOS: [string, [string, string][]][] = [
 ];
 
 type Props = {
-  pastas: Pick<Pasta, "id" | "nome">[]; pastaInicial?: string;
+  pastas: Pick<Pasta, "id" | "nome">[]; pastaInicial?: string; etiquetas: string[];
   /** Livro que já existe sem arquivo: completa o mesmo registro. */
   livro?: { id: string; capaUrl: string | null; dados: Inicial };
 };
 
-export function Adicionar({ pastas, pastaInicial, livro }: Props) {
+export function Adicionar({ pastas, pastaInicial, livro, etiquetas }: Props) {
   const [lido, setLido] = useState<{ arquivo: File; dados: DadosDoArquivo } | null>(null);
   const [lendo, setLendo] = useState(false);
   const [erro, setErro] = useState<string>();
@@ -52,7 +52,7 @@ export function Adicionar({ pastas, pastaInicial, livro }: Props) {
       ? { ...livro.dados, genero: livro.dados.genero || genero, paginas: paginas ?? livro.dados.paginas }
       : { titulo, autor, genero, paginas, folder_id: pastaInicial ?? null };
     return (
-      <FormLivro titulo="Confira o livro" pastas={pastas} inicial={inicial} arquivo={lido.arquivo} livroId={livro?.id}
+      <FormLivro titulo="Confira o livro" pastas={pastas} etiquetasSalvas={etiquetas} inicial={inicial} arquivo={lido.arquivo} livroId={livro?.id}
         capaUrl={livro?.capaUrl} capaDoArquivo={livro?.capaUrl ? null : capa} paginasEstimadas={estimada} aoVoltar={() => setLido(null)} />
     );
   }

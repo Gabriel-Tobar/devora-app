@@ -47,10 +47,10 @@ function Face({ titulo, autor, modelo = "laranja", imagem }: Omit<Props, "lido">
   if (imagem) {
     // URL assinada e de curta duração: o otimizador de imagens não ajuda aqui.
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={imagem} alt="" draggable={false} />;
+    return <img src={imagem} alt="" draggable={false} decoding="async" loading="lazy" />;
   }
   return (
-    <span className={`capa-pronta capa-${modelo}`}>
+    <span className={`capa-pronta capa-${modelo}${titulo.length > 20 ? " capa-longa" : ""}`}>
       <svg viewBox="0 0 100 68" aria-hidden="true">{DESENHOS[modelo]}</svg>
       <span className="capa-texto">
         <strong>{titulo}</strong>
@@ -69,8 +69,9 @@ export function Capa({ lido, ...face }: Props) {
   return (
     <span className="capa" role="img" aria-label={`Capa de ${nome}, ${Math.round(v)}% lido`}
       style={{ "--lido": `${v}%` } as React.CSSProperties}>
-      <span className="capa-cinza"><Face {...face} /></span>
-      <span className="capa-cor"><Face {...face} /></span>
+      {/* Duas camadas só no meio da leitura: o filtro cinza é caro de desenhar. */}
+      {v < 100 && <span className="capa-cinza"><Face {...face} /></span>}
+      {v > 0 && <span className="capa-cor"><Face {...face} /></span>}
     </span>
   );
 }

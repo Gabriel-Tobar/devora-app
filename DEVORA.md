@@ -115,6 +115,7 @@ Na tela Hoje (livro atual e dica) e nos detalhes do livro, a capa aparece sempre
 
 **Dentro da pasta.** Capas em grade, com o status embaixo, e um botão + que já adiciona naquela pasta.
 
+- "Editar pastas" renomeia e apaga qualquer pasta, inclusive as fixas, e tem "Apagar todas". Os livros continuam na estante. Pasta fixa apagada pode ser trazida de volta.
 **Adicionar**
 - Entrada **somente por arquivo**. Não há opção de link.
 - Formatos: EPUB, PDF, MOBI, AZW3, FB2, CBZ e TXT.
@@ -124,7 +125,9 @@ Na tela Hoje (livro atual e dica) e nos detalhes do livro, a capa aparece sempre
 **Conferir livro / Editar livro**
 - Capa, título, autor, gênero e páginas já vêm preenchidos com o que houver no arquivo.
 - **Salvar só libera com capa, título, autor, gênero e número de páginas maior que zero.** Mostrar o que falta, por exemplo: "Falta: autor, gênero."
-- Status e pasta têm valor padrão. **Etiquetas são opcionais.** Cor de capa também: uma das três capas prontas serve quando não há imagem.
+- Status e pasta têm valor padrão. **Etiquetas são opcionais**: já vêm prontas (Devorar, Devorados, Favorito, Reler, Emprestado), as que a pessoa cria ficam salvas, e basta tocar para usar.
+- Não há escolha de cor de capa. Sem imagem, o app monta a capa laranja com título e autor.
+- Listas de escolha usam o componente `Selecao`, nunca a lista do navegador.
 - Dá para mudar tudo, menos o conteúdo do livro.
 
 **Livro.** Capa, dados, progresso, "Ler agora", "Já terminei", nota de 1 a 5, anotações com número da página e botão de três pontinhos para editar.
@@ -151,7 +154,11 @@ Na tela Hoje (livro atual e dica) e nos detalhes do livro, a capa aparece sempre
 - CBZ: as páginas são imagens, então não há grifo nem ajuste de letra. Anotação funciona.
 - Nesses casos, esconder os controles que não se aplicam.
 
-**Progresso.** Guardar a posição exata, não só a página, porque em EPUB a página muda com o tamanho da letra. Usar CFI ou equivalente em EPUB e o número da página em PDF e CBZ. Ao abrir um livro da fila, o status muda para Devorando. Só "Já terminei" ou a edição do status marca como Devorado.
+**Linha de leitura.** No máximo cerca de 66 letras por linha, mesmo em tela larga. Deitado, o texto vira duas colunas.
+
+**Tempo.** O cartão do livro em leitura mostra quanto falta, em estimativa por páginas.
+
+**Progresso.** Guardar a posição exata, não só a página, porque em EPUB a página muda com o tamanho da letra. No código é `capítulo:letra` (`src/lib/leitura/conta.ts`). Usar CFI ou equivalente em EPUB e o número da página em PDF e CBZ. Ao abrir um livro da fila, o status muda para Devorando. Só "Já terminei" ou a edição do status marca como Devorado.
 
 ## 7. Próxima mordida (dica diária)
 
@@ -159,6 +166,8 @@ Na tela Hoje (livro atual e dica) e nos detalhes do livro, a capa aparece sempre
 - Baseada no que a pessoa está lendo, no que terminou, nas notas e nas respostas anteriores.
 - Os três botões **sempre passam para a próxima dica**:
 
+- **Como está hoje:** a tela Hoje mostra um livro com gênero, tema, minirresumo e motivo, vindo de uma lista própria em `src/lib/dicas/catalogo.ts`. A escolha (`escolha.ts`) olha os gêneros da estante, as notas e as respostas. Ainda sem IA, sem Google Books e sem notificação: isso é a etapa 6.
+- Ao lado aparecem a **Dica do dia** (sobre leitura) e, quando há grifos, **Para relembrar** (um grifo da própria pessoa por dia).
 | Botão | Efeito |
 |---|---|
 | Quero ler | Cria o livro sem arquivo, com status Na fila. Aparece em Quero ler e na fila |
@@ -187,7 +196,7 @@ Todas as tabelas com `id`, `user_id` e `created_at`, salvo indicação.
 | `push_subscriptions` | endpoint (único), chaves |
 
 - `status`: `fila`, `devorando`, `devorado`, `larguei`.
-- "Todos os livros" e "Quero ler" são filtros por `arquivo_path`, não linhas em `folders`.
+- "Todos os livros" e "Quero ler" são filtros por `arquivo_path`, não linhas em `folders`. O nome e se estão ocultas ficam em `profiles.pastas_fixas` (jsonb).
 - Apagar uma pasta não apaga os livros: `folder_id` vira nulo.
 - Apagar um livro apaga grifos, anotações e os arquivos no Storage. Pedir confirmação.
 
@@ -197,7 +206,7 @@ Todas as tabelas com `id`, `user_id` e `created_at`, salvo indicação.
 - Buckets **privados** para livros, capas e fotos, com caminho `{user_id}/...` e política pelo primeiro trecho do caminho. Acesso por URL assinada de curta duração.
 - Cadastro público **desligado** no Supabase. Gabriel cria as duas contas no painel.
 - Chave de serviço, chave da IA e chave privada de push só no servidor, nunca no código nem no navegador.
-- EPUB é conteúdo não confiável: bloquear scripts e recursos externos dentro do livro.
+- EPUB é conteúdo não confiável: bloquear scripts e recursos externos dentro do livro. O leitor remonta o texto só com marcações permitidas e sem atributos (`src/lib/leitura/epub.ts`).
 - Validar tipo e tamanho do arquivo. Enviar direto do navegador para o Storage, sem passar pela função da Vercel.
 - Proteger a rota da tarefa agendada com segredo.
 
