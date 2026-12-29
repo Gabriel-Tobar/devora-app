@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MODELOS } from "@/componentes/Capa";
 import { CATALOGO, enderecoDaCapa } from "@/lib/dicas/catalogo";
-import { aoMudarStatus, ehFixa, FORMATOS, juntarEtiquetas, lerFixas, oQueFalta, STATUS, textoFalta, type CamposLivro, type Formato } from "@/lib/livros/regras";
+import { aoMudarStatus, ehFixa, ehUuid, FORMATOS, juntarEtiquetas, lerFixas, oQueFalta, STATUS, textoFalta, type CamposLivro, type Formato } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
 
 export type Resposta = { erro?: string; ok?: string };
@@ -145,28 +145,41 @@ async function copiarCapa(imagem: number) {
   } catch { return null; }
 }
 
-export async function responderIndicacao(titulo: string, resposta: "quero" | "ja_li" | "nao_curti"): Promise<Resposta> {
+export async function responderIndicacao(titulo: string, resposta: "quero" | "ja_li" | "nao_curti"): Promise<Resposta & { livro?: string }> {
+  let livro: string | undefined;
   const i = CATALOGO.find((c) => c.titulo === titulo);
   if (!i || !["quero", "ja_li", "nao_curti"].includes(resposta)) return FALHOU;
   const { supabase } = await exigirConta();
   const agora = new Date().toISOString();
   if (resposta !== "nao_curti") {
     const { data: tem } = await supabase.from("books").select("id").eq("titulo", i.titulo).limit(1);
-    if (!tem?.length) {
+    livro = tem?.[0]?.id;
+    if (!livro) {
       const capa_path = await copiarCapa(i.imagem);
-      const { error } = await supabase.from("books").insert({
+      const { data: novo, error } = await supabase.from("books").insert({
         titulo: i.titulo, autor: i.autor, genero: i.genero, capa_modelo: i.capa, capa_path,
         ...(resposta === "ja_li" ? { status: "devorado" as const, progresso: 100, iniciado_em: agora, concluido_em: agora } : {}),
-      });
+      }).select("id").single();
       if (error) {
         if (capa_path) await supabase.storage.from("capas").remove([capa_path]);
         return FALHOU;
       }
+      livro = novo.id;
     }
   }
   const { error } = await supabase.from("recommendations")
     .insert({ titulo: i.titulo, autor: i.autor, motivo: i.resumo, resposta, respondida_em: agora });
   if (error) return FALHOU;
+  revalidatePath("/", "layout");
+  return { livro };
+}
+
+/** Guarda o livro em uma pasta da pessoa ou, com null, tira da pasta. A RLS confere se livro e pasta são dela. */
+export async function moverLivro(id: string, pasta: string | null): Promise<Resposta> {
+  if (!ehUuid(id) || (pasta !== null && !ehUuid(pasta))) return FALHOU;
+  const { supabase } = await exigirConta();
+  const { data, error } = await supabase.from("books").update({ folder_id: pasta }).eq("id", id).select("id");
+  if (error || !data.length) return FALHOU;
   revalidatePath("/", "layout");
   return {};
 }

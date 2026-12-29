@@ -3,6 +3,7 @@ import { Barra } from "@/componentes/Barra";
 import { Botao } from "@/componentes/Botao";
 import { Capa } from "@/componentes/Capa";
 import { Icone } from "@/componentes/Icones";
+import { ondeConseguir } from "@/lib/dicas/onde";
 import { buscarLivro, propsCapa } from "@/lib/livros/dados";
 import { abreNoLeitor, ehUuid, STATUS } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
@@ -16,6 +17,7 @@ export default async function PaginaLivro({ params }: PageProps<"/livro/[id]">) 
   const [livro, notas] = await Promise.all([
     buscarLivro(id), supabase.from("notes").select("id, texto, pagina").eq("book_id", id).order("created_at", { ascending: false })]);
   if (!livro) notFound();
+  const onde = livro.arquivo_path ? null : ondeConseguir(livro.titulo, livro.autor);
   const le = abreNoLeitor(livro.formato);
 
   return (
@@ -33,6 +35,17 @@ export default async function PaginaLivro({ params }: PageProps<"/livro/[id]">) 
           {livro.etiquetas.length > 0 && <ul className="etiquetas">{livro.etiquetas.map((e) => <li key={e}>{e}</li>)}</ul>}
         </div>
       </div>
+      {onde && (
+        <section className="cartao pilha" aria-label="Conseguir o livro">
+          <h2>Para ler agora</h2>
+          <p>{onde.gratis
+            ? "Este livro é de domínio público. Baixe de graça, em português, no Project Gutenberg: escolha o formato EPUB."
+            : "Este livro tem direitos autorais, então o caminho é a loja. Se o arquivo vier com proteção (DRM), ele só abre no app da loja."}</p>
+          <p className="secundario">Com o arquivo no aparelho, volte e adicione aqui.</p>
+          <Botao href={onde.url} target="_blank" rel="noopener noreferrer" prefetch={false} largo>{onde.gratis ? "Baixar livro grátis" : "Baixar livro na loja"}</Botao>
+          <Botao href={`/adicionar?livro=${id}`} variante="contorno" largo>Adicionar arquivo</Botao>
+        </section>
+      )}
       <div className="pilha">
         <div className="topo">
           <strong>{livro.status === "devorando" ? `${Math.round(livro.progresso)}% lido` : STATUS[livro.status]}</strong>
@@ -40,7 +53,7 @@ export default async function PaginaLivro({ params }: PageProps<"/livro/[id]">) 
         </div>
         <Barra valor={livro.progresso} rotulo="Progresso da leitura" />
         <div className="linha linha-igual">
-          {livro.arquivo_path ? (le ? <Botao href={`/livro/${id}/ler`}>{livro.status === "devorando" && livro.posicao ? "Continuar lendo" : "Ler agora"}</Botao> : <Botao disabled>Ler agora</Botao>) : <Botao href={`/adicionar?livro=${id}`}>Adicionar arquivo</Botao>}
+          {livro.arquivo_path ? (le ? <Botao href={`/livro/${id}/ler`}>{livro.status === "devorando" && livro.posicao ? "Continuar lendo" : "Ler agora"}</Botao> : <Botao disabled>Ler agora</Botao>) : null}
           {livro.status !== "devorado" && <Terminar id={id} />}
         </div>
         {livro.arquivo_path && !le && <p className="secundario">O leitor ainda não abre {livro.formato?.toUpperCase()}. Seu arquivo está guardado.</p>}

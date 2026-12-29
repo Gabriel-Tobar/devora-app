@@ -27,7 +27,7 @@ export default async function PaginaHoje() {
   const paginas = livros.reduce((n, l) => n + l.pagina_atual, 0);
 
   const dia = hojeEmSaoPaulo();
-  const { nichos, mordida } = escolherIndicacao(CATALOGO, livros, respostas.data ?? [], `${dia}|${perfil.id}`);
+  const { mordida } = escolherIndicacao(CATALOGO, livros, respostas.data ?? [], `${dia}|${perfil.id}`);
   const dica = DICAS_DE_LEITURA[Math.floor(Date.parse(dia) / 86_400_000) % DICAS_DE_LEITURA.length];
   const relembrar = grifos.data?.length ? grifos.data[Math.floor(sorte(`${dia}|${perfil.id}`) * grifos.data.length)] : null;
   const faltam = atual?.paginas ? atual.paginas - atual.pagina_atual : 0;
@@ -71,8 +71,8 @@ export default async function PaginaHoje() {
         <div className="mordidas">
           {mordida ? <ProximaMordida key={mordida.indicacao.titulo} {...mordida} /> : (
             <div className="cartao pilha mordida-fim">
-              <h3>Você já viu tudo dos seus gêneros</h3>
-              <p>As dicas seguem o que você tem na estante: {nichos.join(", ").toLowerCase()}. Adicione um livro de outro gênero e elas voltam.</p>
+              <h3>Você já viu todas as dicas</h3>
+              <p>Respondeu a lista inteira da Devora. Que fôlego!</p>
               <div className="linha"><Botao href="/adicionar">Adicionar livro</Botao></div>
             </div>
           )}

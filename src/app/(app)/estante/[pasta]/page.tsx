@@ -5,6 +5,7 @@ import { buscarPerfil, listarLivros, listarPastas } from "@/lib/livros/dados";
 import { contar, ehFixa } from "@/lib/livros/regras";
 import { Confirmar } from "../../Confirmar";
 import { GradeLivros } from "../../GradeLivros";
+import { ArrastarLivros } from "../ArrastarLivros";
 import { apagarPasta } from "../../livros-acoes";
 
 
@@ -18,7 +19,7 @@ export default async function PaginaPasta({ params }: PageProps<"/estante/[pasta
   const adicionar = propria ? `/adicionar?pasta=${id}` : "/adicionar";
 
   return (
-    <div className="secoes">
+    <ArrastarLivros pastas={pastas.map(({ id, nome }) => ({ id, nome }))}>
       <header className="topo">
         <Botao href="/estante" variante="icone" aria-label="Voltar para a estante"><Icone nome="voltar" /></Botao>
         <div className="topo-titulo"><h1>{nome}</h1><p className="secundario">{contar(dentro.length, "livro", "livros")}</p></div>
@@ -35,6 +36,6 @@ export default async function PaginaPasta({ params }: PageProps<"/estante/[pasta
         <Botao href="/estante/pastas" variante="contorno">Editar pastas</Botao>
         <Confirmar botao="Apagar pasta" pergunta={`Apagar a pasta ${nome}? Os livros continuam na estante.`} acao={apagarPasta.bind(null, id, true)} />
       </div>
-    </div>
+    </ArrastarLivros>
   );
 }

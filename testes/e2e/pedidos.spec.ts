@@ -1,11 +1,10 @@
 import { expect, test, webkit, type Page } from "@playwright/test";
-import { abrirConta, conta, epub, foto, limpar, minhaConta, pdf, PNG } from "./apoio";
+import { abrirConta, conta, epub, foto, limpar, marcado, minhaConta, pdf, PNG } from "./apoio";
 
 test.describe.configure({ mode: "serial" });
 test.beforeEach(async () => { await limpar(); });
 test.afterAll(async () => { await limpar(); });
 
-const marcado = (page: Page, n: string) => page.evaluate((n) => [...(CSS.highlights.get(n) ?? [])].map(String), n);
 const parado = (page: Page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
 
 async function abrirLivro(page: Page, nome: string, buffer: Buffer) {
@@ -157,17 +156,17 @@ test("PDF: grifa de várias cores e o grifo volta no lugar", async ({ page }) =>
     await expect(page.getByRole("dialog", { name: "Grifar" })).toBeVisible();
   };
   await segurar("Verdes");
-  expect((await marcado(page, "selecao")).join("").replace(/\s+/g, " ")).toBe("Verdes mares bravios da minha terra natal, onde canta a jandaia.");
+  expect((await marcado(page, "previa")).join("").replace(/\s+/g, " ")).toBe("Verdes mares bravios da minha terra natal, onde canta a jandaia.");
   await foto(page, "leitor-pdf-cores");
   await page.getByRole("button", { name: "Grifar de amarelo" }).click();
-  await expect.poll(async () => (await marcado(page, "grifo-3")).length).toBe(1);
+  await expect.poll(async () => (await marcado(page, 'grifo="#FFE066"')).length).toBe(1);
   await segurar("Outra");
   await page.getByRole("button", { name: "Grifar de azul" }).click();
-  await expect.poll(async () => (await marcado(page, "grifo-5")).length).toBe(1);
+  await expect.poll(async () => (await marcado(page, 'grifo="#9FD3FF"')).length).toBe(1);
   await page.waitForTimeout(1000);
   await page.reload();
-  await expect.poll(async () => (await marcado(page, "grifo-3")).join("")).toContain("Verdes mares");
-  await expect.poll(async () => (await marcado(page, "grifo-5")).join("")).toContain("Outra frase");
+  await expect.poll(async () => (await marcado(page, 'grifo="#FFE066"')).join("")).toContain("Verdes mares");
+  await expect.poll(async () => (await marcado(page, 'grifo="#9FD3FF"')).join("")).toContain("Outra frase");
   await parado(page);
   await foto(page, "leitor-pdf-grifos");
 });

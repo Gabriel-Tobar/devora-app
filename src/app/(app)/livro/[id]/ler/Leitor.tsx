@@ -7,7 +7,7 @@ import { AbrindoLivro } from "@/componentes/AbrindoLivro";
 import { Botao } from "@/componentes/Botao";
 import { AreaTexto } from "@/componentes/Campo";
 import { Icone } from "@/componentes/Icones";
-import { PARA_GRIFAR, TAMANHO, type Preferencias } from "@/lib/leitor";
+import { contraste, PARA_GRIFAR, TAMANHO, type Preferencias } from "@/lib/leitor";
 import { escreverTrecho, type Trecho } from "@/lib/leitura/conta";
 import { abrirEpub } from "@/lib/leitura/epub";
 import { MotorEpub, MotorPdf, type MotorComTexto, type GrifoNaTela, type Vista } from "@/lib/leitura/motores";
@@ -22,7 +22,7 @@ type Props = {
   preferencias: Preferencias; grifos: GrifoNaTela[];
 };
 type Selecao = { trecho: Trecho; grifo?: GrifoNaTela };
-type Painel = null | { nome: "ajustes" } | { nome: "nota"; grifo?: string } | ({ nome: "grifo" } & Selecao);
+type Painel = null | { nome: "ajustes" } | { nome: "nota"; grifo?: string } | ({ nome: "grifo"; emCima?: boolean } & Selecao);
 
 // Valores do briefing: mexer 8 px cancela o toque longo, 60 px vira a página, 450 ms dispara o toque longo.
 const [MEXEU, VIRA, SEGURA] = [8, 60, 450];
@@ -51,7 +51,11 @@ export function Leitor(props: Props) {
   const pendente = useRef<Vista | null>(null);
   const ultima = useRef<Vista | null>(null);
   const relogio = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const gesto = useRef<{ x: number; y: number; arrasta: boolean; longo: boolean; espera: ReturnType<typeof setTimeout> } | null>(null);
+  const gesto = useRef<{ x: number; y: number; arrasta: boolean; longo: boolean; espera: ReturnType<typeof setTimeout>; achado?: Selecao & { letra: number } } | null>(null);
+  // Última cor usada: a frase já aparece pintada com ela.
+  const [cor, setCor] = useState<string>(PARA_GRIFAR[0][0]);
+  const corAtual = useRef(cor);
+  const trocarCor = (c: string) => { corAtual.current = c; setCor(c); localStorage.setItem("devora-cor-grifo", c); };
   const [vista, setVista] = useState<Vista | null>(null);
   const [erro, setErro] = useState<string>();
   const [aviso, setAviso] = useState<string>();
@@ -73,6 +77,12 @@ export function Leitor(props: Props) {
     const r = await guardarLugar(id, { posicao: v.posicao, progresso: v.progresso, pagina: v.pagina }, saindo).catch(() => ({ ok: false }));
     if (!r.ok) pendente.current ??= v; // sem conexão: tenta de novo na próxima virada ou ao sair
   }, [id]);
+
+  useEffect(() => {
+    const guardada = PARA_GRIFAR.find(([c]) => c === localStorage.getItem("devora-cor-grifo"));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- só existe no navegador
+    if (guardada) { corAtual.current = guardada[0]; setCor(guardada[0]); }
+  }, []);
 
   useEffect(() => {
     let vivo = true;
@@ -107,7 +117,7 @@ export function Leitor(props: Props) {
       }
       if (vivo && !localStorage.getItem("devora-dica-leitor")) {
         localStorage.setItem("devora-dica-leitor", "1");
-        setAviso("Segure uma frase para grifar. Use dois dedos para aproximar.");
+        setAviso("Segure uma frase e arraste o dedo para grifar. Use dois dedos para aproximar.");
       }
     })().catch(() => { if (vivo) setErro("Não deu para abrir o livro. Confira a conexão e tente de novo."); });
 
@@ -140,7 +150,8 @@ export function Leitor(props: Props) {
   }, [p.tamanho, zoom]);
   useEffect(() => { motor.current?.definirGrifos(grifos); }, [grifos]);
   const trecho = painel?.nome === "grifo" ? painel.trecho : null;
-  useEffect(() => { motor.current?.marcar(trecho); }, [trecho]);
+  const corDaPrevia = painel?.nome === "grifo" && painel.grifo ? painel.grifo.cor : cor;
+  useEffect(() => { motor.current?.marcar(trecho, corDaPrevia); }, [trecho, corDaPrevia]);
 
   // Ajustes ficam guardados por pessoa.
   const mexeu = useRef(false);
@@ -172,14 +183,29 @@ export function Leitor(props: Props) {
       if (!gesto.current || !motor.current) return;
       gesto.current.longo = true;
       const achado = motor.current.segurar(x, y);
-      if (achado) { setAviso(undefined); return setPainel({ nome: "grifo", ...achado }); }
+      if (achado) {
+        setAviso(undefined);
+        setPainel(null);
+        gesto.current.achado = achado;
+        motor.current.marcar(achado.trecho, achado.grifo?.cor ?? corAtual.current);
+        navigator.vibrate?.(12);
+        return;
+      }
       if (!motor.current.temTexto) { setBarras(true); setAviso("Esta página é uma imagem, então não dá para grifar. Você pode anotar pelo lápis."); }
     }, SEGURA);
     gesto.current = { x, y, arrasta: false, longo: false, espera };
   }
   function moveu(e: React.PointerEvent) {
     const g = gesto.current;
-    if (!g || g.longo || !e.isPrimary) return;
+    if (!g || !e.isPrimary) return;
+    if (g.longo) {
+      // A cor segue o dedo, palavra por palavra. O painel só abre ao soltar.
+      if (!g.achado || g.achado.grifo || (!g.arrasta && Math.hypot(e.clientX - g.x, e.clientY - g.y) <= MEXEU)) return;
+      g.arrasta = true;
+      const trecho = motor.current?.esticar(g.achado.letra, e.clientX, e.clientY);
+      if (trecho) { g.achado.trecho = trecho; motor.current?.marcar(trecho, corAtual.current); }
+      return;
+    }
     const dx = e.clientX - g.x;
     if (!g.arrasta && Math.hypot(dx, e.clientY - g.y) > MEXEU) { clearTimeout(g.espera); g.arrasta = true; }
     if (g.arrasta && zoom === 1) motor.current?.arrastar(dx);
@@ -189,7 +215,10 @@ export function Leitor(props: Props) {
     if (!g || !e.isPrimary) return;
     clearTimeout(g.espera);
     gesto.current = null;
-    if (g.longo) return;
+    if (g.longo) {
+      if (g.achado) setPainel({ nome: "grifo", trecho: g.achado.trecho, grifo: g.achado.grifo, emCima: motor.current!.alturaDe(g.achado.trecho) > innerHeight / 2 });
+      return;
+    }
     const dx = e.clientX - g.x;
     if (g.arrasta) {
       if (zoom > 1) return;
@@ -211,15 +240,19 @@ export function Leitor(props: Props) {
       ({ distancia: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 });
     const comeca = (e: TouchEvent) => {
       if (e.touches.length !== 2 || !motor.current || (e.target as Element).closest(".painel")) return;
+      clearTimeout(some);
       if (e.cancelable) e.preventDefault();
       if (gesto.current) {
         clearTimeout(gesto.current.espera);
-        if (gesto.current.arrasta) motor.current.soltar();
+        if (gesto.current.longo) motor.current.marcar(null);
+        else if (gesto.current.arrasta) motor.current.soltar();
         gesto.current = null;
       }
       pinca = { ...ler(e), base: epub ? agora.current.tamanho : agora.current.zoom, fator: 1 };
     };
     const mexe = (e: TouchEvent) => {
+      // Grifando com a página ampliada, o dedo estica a frase em vez de rolar.
+      if (gesto.current?.longo && e.cancelable) e.preventDefault();
       if (!pinca || e.touches.length !== 2) return;
       if (e.cancelable) e.preventDefault();
       const { distancia, x, y } = ler(e);
@@ -266,17 +299,23 @@ export function Leitor(props: Props) {
   async function grifar(s: Selecao, cor: string): Promise<GrifoNaTela | null> {
     if (s.grifo) {
       if (s.grifo.cor === cor) return s.grifo;
-      if (!(await mudarGrifo(s.grifo.id, cor))) return null;
-      const novo = { ...s.grifo, cor };
-      setGrifos((l) => l.map((g) => (g.id === novo.id ? novo : g)));
-      return novo;
+      const [antes, novo] = [s.grifo, { ...s.grifo, cor }];
+      const por = (x: GrifoNaTela) => setGrifos((l) => l.map((g) => (g.id === x.id ? x : g)));
+      por(novo);
+      if (await mudarGrifo(novo.id, cor).catch(() => false)) return novo;
+      por(antes);
+      return null;
     }
     const texto = motor.current!.textoDe(s.trecho);
-    const novo = await criarGrifo(id, { texto, cor, posicao: escreverTrecho(s.trecho), pagina: vista?.pagina ?? 1 });
-    if (novo) setGrifos((l) => [...l, novo]);
+    const posicao = escreverTrecho(s.trecho);
+    // Aparece na hora; o banco confirma depois.
+    const provisorio = { id: `novo-${posicao}`, cor, posicao };
+    setGrifos((l) => [...l, provisorio]);
+    const novo = await criarGrifo(id, { texto, cor, posicao, pagina: vista?.pagina ?? 1 }).catch(() => null);
+    setGrifos((l) => l.flatMap((g) => (g.id !== provisorio.id ? g : novo ?? [])));
     return novo;
   }
-  const ajustar = (s: Selecao, ponta: "ini" | "fim", sentido: 1 | -1) =>
+  const ajustar = (s: Selecao & { emCima?: boolean }, ponta: "ini" | "fim", sentido: 1 | -1) =>
     setPainel({ nome: "grifo", ...s, trecho: motor.current!.ajustar(s.trecho, ponta, sentido) });
 
   const [nota, enviarNota, enviando] = useActionState(async (antes: { erro?: string; ok?: string }, dados: FormData) => {
@@ -285,11 +324,13 @@ export function Leitor(props: Props) {
     return r;
   }, {});
 
+  // Letra clara some em cima de cor pastel cheia: aí o grifo fica translúcido.
+  const letraClara = contraste(p.letra, "#000000") > contraste(p.letra, "#FFFFFF");
   const visiveis = barras || painel !== null || Boolean(erro);
   const fechar = <Botao variante="icone" aria-label="Fechar" onClick={() => setPainel(null)}><Icone nome="fechar" /></Botao>;
 
   return (
-    <div className={`leitor sem-menu${epub ? "" : " leitor-pdf"}${zoom > 1 ? " com-zoom" : ""}`} style={{ background: p.fundo, color: p.letra }}>
+    <div className={`leitor sem-menu${epub ? "" : " leitor-pdf"}${zoom > 1 ? " com-zoom" : ""}`} style={{ background: p.fundo, color: p.letra, "--marca": letraClara ? 0.42 : 1 } as React.CSSProperties}>
       <header className="leitor-topo" inert={!visiveis}>
         <Botao variante="icone" aria-label="Voltar para o livro" onClick={() => router.push(`/livro/${id}`)}><Icone nome="voltar" /></Botao>
         <h1>{titulo}</h1>
@@ -315,7 +356,7 @@ export function Leitor(props: Props) {
       {medida && <output className="leitor-medida">{medida}</output>}
 
       {painel && (
-        <section className="painel" role="dialog" aria-label={{ ajustes: "Ajustes", nota: "Anotação", grifo: "Grifar" }[painel.nome]}>
+        <section className={`painel${painel.nome === "grifo" && painel.emCima ? " painel-cima" : ""}`} role="dialog" aria-label={{ ajustes: "Ajustes", nota: "Anotação", grifo: "Grifar" }[painel.nome]}>
           {painel.nome === "ajustes" && <>
             <div className="topo"><h2>Ajustes</h2>{fechar}</div>
             {!epub && (
@@ -344,14 +385,15 @@ export function Leitor(props: Props) {
             <div className="topo"><h2>Grifar</h2>{fechar}</div>
             <div className="grifo-cores">
               {PARA_GRIFAR.map(([cor, nome]) => (
-                <button key={cor} type="button" style={{ background: cor }} aria-label={`Grifar de ${nome.toLowerCase()}`} aria-pressed={painel.grifo?.cor === cor} disabled={ocupado}
-                  onClick={() => iniciar(async () => { if (await grifar(painel, cor)) setPainel(null); else setAviso(FALHOU); })} />
+                <button key={cor} type="button" style={{ background: cor }} aria-label={`Grifar de ${nome.toLowerCase()}`} aria-pressed={corDaPrevia === cor} disabled={ocupado}
+                  // Fora da transição: dentro dela, o React só pintaria depois da resposta do servidor.
+                  onClick={async () => { trocarCor(cor); setPainel(null); if (!(await grifar(painel, cor))) setAviso(FALHOU); }} />
               ))}
             </div>
             {!painel.grifo && <Pontas mover={(ponta, sentido) => ajustar(painel, ponta, sentido)} />}
             <div className="linha linha-igual">
               <Botao variante="contorno" disabled={ocupado} onClick={() => iniciar(async () => {
-                const g = await grifar(painel, painel.grifo?.cor ?? PARA_GRIFAR[0][0]);
+                const g = await grifar(painel, corDaPrevia);
                 if (g) setPainel({ nome: "nota", grifo: g.id }); else setAviso(FALHOU);
               })}>Anotar</Botao>
               {painel.grifo && <Botao variante="contorno" disabled={ocupado} onClick={() => iniciar(async () => {

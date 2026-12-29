@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirConta, epub, foto, limpar, minhaConta, pdf } from "./apoio";
+import { abrirConta, epub, foto, limpar, marcado, minhaConta, pdf } from "./apoio";
 
 test.describe.configure({ mode: "serial" });
 test.beforeEach(async () => { await limpar(); });
@@ -116,24 +116,23 @@ test("grifo e anotação ficam no lugar", async ({ page }) => {
     await page.mouse.move(c.x + 30, c.y + 12);
     await page.mouse.down(); await page.waitForTimeout(600); await page.mouse.up();
   };
-  const marcado = (n: string) => page.evaluate((n) => [...(CSS.highlights.get(n) ?? [])].map(String), n);
   await segurar();
   await expect(page.getByRole("dialog", { name: "Grifar" })).toBeVisible();
-  expect(await marcado("selecao")).toEqual(["Parágrafo 1-1 começa aqui."]);
+  expect(await marcado(page, "previa")).toEqual(["Parágrafo 1-1 começa aqui."]);
   await page.getByRole("button", { name: "Fim: uma palavra para frente" }).click();
-  await expect.poll(() => marcado("selecao")).toEqual(["Parágrafo 1-1 começa aqui. A"]);
+  await expect.poll(() => marcado(page, "previa")).toEqual(["Parágrafo 1-1 começa aqui. A"]);
   await page.getByRole("button", { name: "Fim: uma palavra para trás" }).click();
   await foto(page, "leitor-grifar");
   await page.getByRole("button", { name: "Grifar de laranja" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect.poll(() => marcado("grifo-0")).toEqual(["Parágrafo 1-1 começa aqui."]);
+  await expect.poll(() => marcado(page, 'grifo="#FF9A6E"')).toEqual(["Parágrafo 1-1 começa aqui."]);
 
   await page.getByRole("button", { name: "Ajustes" }).click();
   await page.getByRole("button", { name: "Aumentar texto" }).click();
   await page.keyboard.press("Escape");
   await page.waitForTimeout(1200);
   await page.reload();
-  await expect.poll(() => marcado("grifo-0")).toEqual(["Parágrafo 1-1 começa aqui."]);
+  await expect.poll(() => marcado(page, 'grifo="#FF9A6E"')).toEqual(["Parágrafo 1-1 começa aqui."]);
   await parado(page);
   await foto(page, "leitor-grifo");
 
@@ -151,7 +150,7 @@ test("grifo e anotação ficam no lugar", async ({ page }) => {
   await parado(page);
   await segurar();
   await page.getByRole("button", { name: "Tirar grifo" }).click();
-  await expect.poll(() => marcado("grifo-0")).toEqual([]);
+  await expect.poll(() => marcado(page, 'grifo="#FF9A6E"')).toEqual([]);
 });
 
 test("EPUB malicioso não roda script nem busca nada de fora", async ({ page }) => {

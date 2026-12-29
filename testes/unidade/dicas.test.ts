@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CATALOGO } from "@/lib/dicas/catalogo";
+import { CATALOGO, NOTA_MINIMA } from "@/lib/dicas/catalogo";
 import { escolherIndicacao, hojeEmSaoPaulo, nichosDe, normalizar, sorte } from "@/lib/dicas/escolha";
+import { ondeConseguir } from "@/lib/dicas/onde";
 import { tempoDeLeitura } from "@/lib/leitura/conta";
 
 const livro = (titulo: string, genero = "", nota: number | null = null) => ({ titulo, genero, nota, status: "devorado" as const });
@@ -12,6 +13,15 @@ describe("recomendação", () => {
     for (const c of CATALOGO) expect(c.resumo.length).toBeLessThan(230);
     expect(new Set(CATALOGO.map((c) => c.imagem)).size).toBe(CATALOGO.length);
     for (const c of CATALOGO) expect(nichosDe(c.genero)).toContain(c.genero);
+  });
+  it("nenhum livro com nota baixa", () => {
+    for (const c of CATALOGO) expect(c.nota ?? 5, c.titulo).toBeGreaterThanOrEqual(NOTA_MINIMA);
+  });
+  it("domínio público baixa de graça; o resto vai para a loja oficial", () => {
+    expect(ondeConseguir("dom casmurro", "Machado de Assis")).toEqual({ gratis: true, url: "https://www.gutenberg.org/ebooks/55752" });
+    const duna = ondeConseguir("Duna", "Frank Herbert");
+    expect(duna.gratis).toBe(false);
+    expect(duna.url).toMatch(/^https:\/\/play\.google\.com\/store\/search\?q=Duna\+Frank\+Herbert&c=books/);
   });
   it("é a mesma o dia todo e varia entre dias", () => {
     const de = (dia: string) => escolherIndicacao(CATALOGO, [], [], dia).mordida!.indicacao.titulo;
@@ -28,13 +38,15 @@ describe("recomendação", () => {
   });
   it("não curti traz outra do mesmo assunto", () =>
     expect(escolherIndicacao(CATALOGO, [], [{ titulo: "1984", resposta: "nao_curti" }], "x").mordida!.indicacao.genero).toBe("Ficção científica"));
-  it("só recomenda dos gêneros da estante, e para quando acabam", () => {
+  it("só recomenda dos gêneros da estante, e abre para os outros quando acabam", () => {
     const de = (livros: ReturnType<typeof livro>[]) => new Set(Array.from({ length: 200 }, (_, i) => escolherIndicacao(CATALOGO, livros, [], `${i}`).mordida!.indicacao.genero));
     expect(de([livro("Outro", "Terror", 5)])).toEqual(new Set(["Terror"]));
     expect(de([livro("Outro", "Fantasia"), livro("Mais um", "poesia")])).toEqual(new Set(["Fantasia", "Poesia"]));
     expect(de([livro("Ruim", "Romance", 1)]).has("Romance")).toBe(false);
     const tudo = CATALOGO.filter((c) => c.genero === "Terror").map((c) => ({ titulo: c.titulo, resposta: "ja_li" }));
-    expect(escolherIndicacao(CATALOGO, [livro("Outro", "Terror")], tudo, "x")).toEqual({ nichos: ["Terror"], mordida: null });
+    const depois = escolherIndicacao(CATALOGO, [livro("Outro", "Terror")], tudo, "x").mordida!;
+    expect(depois.indicacao.genero).not.toBe("Terror");
+    expect(depois.motivo).toContain("fora dos seus gêneros");
   });
   it("entende o gênero escrito de vários jeitos", () => {
     expect(nichosDe("FICÇÃO CIENTÍFICA")).toEqual(["Ficção científica"]);

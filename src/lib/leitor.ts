@@ -30,7 +30,7 @@ export function contraste(a: string, b: string) {
   return (x + 0.05) / (y + 0.05);
 }
 
-/** A ordem casa com ::highlight(grifo-N) em globals.css e as cores com a regra da tabela highlights. */
+/** As cores casam com a regra da tabela highlights. */
 export const CORES_GRIFO = [
   ["#FF9A6E", "Laranja"], ["#FFD9C7", "Pêssego"], ["#D2CEC7", "Cinza"], ["#FFE066", "Amarelo"], ["#A8E6A1", "Verde"], ["#9FD3FF", "Azul"], ["#FFB3D1", "Rosa"],
 ] as const;

@@ -57,11 +57,11 @@ export function nichosDe(genero: string) {
 export type Escolha = {
   /** Vazio quando a estante ainda não diz do que a pessoa gosta. */
   nichos: string[];
-  /** Nulo quando tudo dos gêneros dela já teve resposta. */
+  /** Nulo só quando o catálogo inteiro já teve resposta. */
   mordida: { indicacao: Indicacao; motivo: string } | null;
 };
 
-/** Só dos gêneros da estante, sem repetir o que já está nela ou já teve resposta. Estante vazia recebe de tudo. */
+/** Primeiro os gêneros da estante, sem repetir o que já está nela ou já teve resposta. Quando eles acabam, ou com a estante vazia, vale o catálogo todo. */
 export function escolherIndicacao(catalogo: Indicacao[], livros: DaEstante[], respostas: Resposta[], semente: string): Escolha {
   const fora = [...livros, ...respostas].map((l) => normalizar(l.titulo));
   const gosto = new Map<string, number>();
@@ -72,15 +72,15 @@ export function escolherIndicacao(catalogo: Indicacao[], livros: DaEstante[], re
   const nichos = [...gosto].filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1]).map(([g]) => g);
   // "Não curti" pede outra dica no mesmo assunto.
   const ultima = respostas[0]?.resposta === "nao_curti" ? catalogo.find((c) => c.titulo === respostas[0].titulo)?.genero : undefined;
+  const novos = catalogo.filter((c) => { const t = normalizar(c.titulo); return !fora.some((f) => mesmo(f, t)); });
+  const doGosto = novos.filter((c) => nichos.includes(c.genero));
+  const semAversao = novos.filter((c) => (gosto.get(c.genero) ?? 0) >= 0);
   let mordida: Escolha["mordida"] = null, maior = -Infinity;
-  for (const c of catalogo) {
-    const t = normalizar(c.titulo);
-    if (fora.some((f) => mesmo(f, t))) continue;
-    if (nichos.length ? !nichos.includes(c.genero) : (gosto.get(c.genero) ?? 0) < 0) continue;
-    const pontos = Math.min(3, gosto.get(c.genero) ?? 0) / 6 + (c.genero === ultima ? 5 : 0) + sorte(`${semente}|${c.titulo}`);
+  for (const c of [doGosto, semAversao, novos].find((l) => l.length) ?? []) {
+    const pontos = Math.min(3, gosto.get(c.genero) ?? 0) / 6 + (c.genero === ultima ? 5 : 0) + ((c.nota ?? 4.1) - 4) / 2 + sorte(`${semente}|${c.titulo}`);
     if (pontos <= maior) continue;
     maior = pontos;
-    mordida = { indicacao: c, motivo: nichos.length ? `Porque você tem ${c.genero.toLowerCase()} na estante` : "Escolha da Devora para hoje" };
+    mordida = { indicacao: c, motivo: doGosto.length ? `Porque você tem ${c.genero.toLowerCase()} na estante` : nichos.length ? "Um favorito dos leitores, fora dos seus gêneros" : "Escolha da Devora para hoje" };
   }
   return { nichos, mordida };
 }

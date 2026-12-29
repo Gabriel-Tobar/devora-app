@@ -21,6 +21,12 @@ export async function entrar(page: Page, l: Letra) {
 // O Supabase limita quantos logins aceita em poucos minutos: cada conta entra uma vez e a sessão é reaproveitada.
 const sessoes = new Map<Letra, Awaited<ReturnType<BrowserContext["cookies"]>>>();
 
+/** Frases pintadas na página. `n`: previa, grifo ou grifo="#COR". */
+export const marcado = (page: Page, n: string) => page.evaluate((n) => {
+  const texto = document.querySelector(".leitor-texto, .leitor-camada")?.textContent ?? ""; // ainda abrindo
+  return [...document.querySelectorAll<HTMLElement>(`.leitor-marcas [data-${n}]`)].filter((m) => m.querySelector("i")).map((m) => texto.slice(...m.dataset.trecho!.split("-").map(Number)));
+}, n);
+
 /** Como `entrar`, mas só passa pelo formulário na primeira vez. O login em si é testado na etapa 1. */
 export async function abrirConta(page: Page, l: Letra) {
   const cookies = sessoes.get(l);

@@ -195,6 +195,8 @@ a.cartao { transition: transform .4s cubic-bezier(.3, .7, .2, 1), box-shadow .4s
 .mordida[aria-busy="true"] { opacity: .6; }
 .mordida h3 { font-size: 22px; line-height: 27px; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .mordida .etiquetas li { background: var(--w); }
+.mordida-nota { margin-top: 10px; font-size: 14px; }
+.mordida-nota span { color: var(--o); }
 .mordida-resumo, .mordida-botoes { grid-column: 1 / -1; }
 .mordida-resumo { font-size: 16px; }
 .dica p { margin-top: 6px; font-size: 17px; }
@@ -222,6 +224,30 @@ a.cartao { transition: transform .4s cubic-bezier(.3, .7, .2, 1), box-shadow .4s
 .pasta-nome { position: relative; display: block; padding: 14px 16px 20px; border-radius: 20px 20px 0 0; background: var(--o); color: var(--branco); font-weight: 500; }
 .pasta-nome strong { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pasta-nome span { font-size: 14px; }
+
+/* Arrastar livros para as pastas */
+[data-livro] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+[data-livro] .capa { transition: opacity .2s ease; }
+[data-livro].saiu { opacity: .35; }
+@media (hover: hover) and (pointer: fine) { [data-livro] .capa { cursor: grab; } }
+.arrastando, .arrastando * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+.levando { position: fixed; z-index: 30; top: 0; left: 0; pointer-events: none; box-shadow: 0 18px 40px rgb(20 20 20 / .3); will-change: transform; }
+.pasta.recebe { transform: scale(1.03); box-shadow: 0 0 0 4px var(--k); }
+.bandeja {
+  position: fixed; z-index: 25; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: grid; gap: 12px; max-width: 720px; max-height: 42vh; overflow-y: auto; margin: 0 auto;
+  padding: 16px; border-radius: 28px; background: var(--branco); box-shadow: 0 12px 44px rgb(20 20 20 / .24); animation: subir .22s cubic-bezier(.3, .7, .2, 1);
+}
+.bandeja p { font-weight: 600; text-align: center; }
+.bandeja-pastas { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; }
+.bandeja-pasta { display: grid; place-items: center; min-height: 60px; padding: 8px 12px; border-radius: 18px; background: var(--o); color: var(--branco); font-weight: 600; text-align: center; overflow-wrap: anywhere; transition: transform .15s ease; }
+.bandeja-pasta.atual-pasta { opacity: .55; }
+.bandeja-fora { background: var(--w); color: var(--k); }
+.bandeja-pasta.recebe { transform: scale(1.05); box-shadow: 0 0 0 4px var(--k); }
+.recado {
+  position: fixed; z-index: 24; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 32px);
+  padding: 8px 8px 8px 20px; min-height: 56px; border-radius: 30px; background: var(--k); color: var(--branco); font-size: 14px;
+}
+.recado > span { padding-right: 8px; }
 
 .trechos { display: grid; gap: 14px; }
 .trecho { display: flex; flex-direction: column; gap: 12px; }
@@ -292,7 +318,7 @@ a.cartao { transition: transform .4s cubic-bezier(.3, .7, .2, 1), box-shadow .4s
 .leitor-papel { position: relative; }
 /* Texto do PDF por cima do desenho: transparente, só para achar e grifar. Medidas do pdf_viewer.css do pdf.js. */
 .leitor-camada {
-  position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; letter-spacing: normal; word-spacing: normal; color: transparent; mix-blend-mode: multiply;
+  position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; letter-spacing: normal; word-spacing: normal; color: transparent;
   -webkit-text-size-adjust: none; text-size-adjust: none; transform-origin: 0 0; --scale-round-x: 1px; --scale-round-y: 1px;
   --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size));
 }
@@ -317,22 +343,17 @@ a.cartao { transition: transform .4s cubic-bezier(.3, .7, .2, 1), box-shadow .4s
   max-width: 460px; max-height: calc(100dvh - 24px); overflow-y: auto; margin: 0 auto; padding: 18px 20px 20px; border-radius: 28px; background: var(--branco); color: var(--k);
   box-shadow: 0 12px 44px rgb(20 20 20 / .2); animation: subir .3s cubic-bezier(.3, .7, .2, 1);
 }
+.painel-cima { top: calc(12px + env(safe-area-inset-top)); bottom: auto; }
 .painel .cor { --anel: var(--branco); }
 .painel .bt-icone { background: var(--w); }
 @keyframes subir { from { opacity: 0; transform: translateY(24px); } }
 .grifo-cores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 .grifo-cores button { height: 52px; border-radius: 26px; }
 .grifo-cores [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--k); }
-::highlight(grifo-0) { background-color: #ff9a6e; color: #141414; }
-::highlight(grifo-1) { background-color: #ffd9c7; color: #141414; }
-::highlight(grifo-2) { background-color: #d2cec7; color: #141414; }
-::highlight(grifo-3) { background-color: #ffe066; color: #141414; }
-::highlight(grifo-4) { background-color: #a8e6a1; color: #141414; }
-::highlight(grifo-5) { background-color: #9fd3ff; color: #141414; }
-::highlight(grifo-6) { background-color: #ffb3d1; color: #141414; }
-.leitor-camada ::highlight(grifo-0), .leitor-camada ::highlight(grifo-1), .leitor-camada ::highlight(grifo-2), .leitor-camada ::highlight(grifo-3), .leitor-camada ::highlight(grifo-4), .leitor-camada ::highlight(grifo-5), .leitor-camada ::highlight(grifo-6) { color: transparent; }
-.leitor-camada ::highlight(selecao) { background-color: #d2cec7; }
-::highlight(selecao) { text-decoration: underline 2px; }
+/* Caixas coloridas atrás do texto do EPUB. No PDF, multiplicam por cima do desenho. */
+.leitor-marcas { position: absolute; z-index: -1; top: 0; left: 0; width: 0; height: 0; pointer-events: none; opacity: var(--marca, 1); }
+.leitor-marcas i { position: absolute; border-radius: 3px; }
+.leitor-papel .leitor-marcas { z-index: 1; opacity: 1; mix-blend-mode: multiply; }
 @media (orientation: landscape) {
   .leitor-palco { max-width: 58em; }
   .leitor-topo { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }

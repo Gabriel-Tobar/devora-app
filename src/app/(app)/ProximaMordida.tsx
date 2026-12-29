@@ -1,6 +1,7 @@
 "use client";
 
 import { getImageProps } from "next/image";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Botao } from "@/componentes/Botao";
 import { Capa } from "@/componentes/Capa";
@@ -19,6 +20,12 @@ export function ProximaMordida({ indicacao: i, motivo }: { indicacao: Indicacao;
     if (img?.complete && !img.naturalWidth && img.currentSrc) setSemCapa(true);
   }, []);
   const [ocupado, iniciar] = useTransition();
+  const router = useRouter();
+  // Vai para a estante e já abre a tela do livro, onde estão "Baixar livro" e "Adicionar arquivo".
+  const lerAgora = () => iniciar(async () => {
+    const r = await responderIndicacao(i.titulo, "quero");
+    if (r.livro) router.push(`/livro/${r.livro}`); else setErro(r.erro);
+  });
   const responder = (r: "quero" | "ja_li" | "nao_curti") => iniciar(async () => setErro((await responderIndicacao(i.titulo, r)).erro));
   return (
     <article ref={cartao} className="cartao mordida" aria-busy={ocupado} onErrorCapture={() => setSemCapa(true)}>
@@ -28,11 +35,13 @@ export function ProximaMordida({ indicacao: i, motivo }: { indicacao: Indicacao;
         <h3>{i.titulo}</h3>
         <p>{i.autor}</p>
         <ul className="etiquetas"><li>{i.genero}</li><li>{i.tema}</li></ul>
+        {i.nota && <p className="mordida-nota"><span aria-hidden="true">★</span> {i.nota.toLocaleString("pt-BR", { minimumFractionDigits: 1 })} de 5 entre leitores</p>}
       </div>
       <p className="mordida-resumo">{i.resumo}</p>
       {erro && <p className="aviso mordida-resumo" role="alert">{erro}</p>}
       <div className="linha mordida-botoes">
-        <Botao disabled={ocupado} onClick={() => responder("quero")}>Quero ler</Botao>
+        <Botao disabled={ocupado} onClick={lerAgora}>Ler agora</Botao>
+        <Botao variante="contorno" disabled={ocupado} onClick={() => responder("quero")}>Quero ler</Botao>
         <Botao variante="contorno" disabled={ocupado} onClick={() => responder("ja_li")}>Já li</Botao>
         <Botao variante="texto" disabled={ocupado} onClick={() => responder("nao_curti")}>Não curti</Botao>
       </div>

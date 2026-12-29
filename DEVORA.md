@@ -10,7 +10,7 @@ App web particular para organizar e ler livros. Cada pessoa envia os próprios a
 - **Aparelhos:** celular, tablet e laptop, instalável como PWA.
 - **Idioma:** português do Brasil.
 
-**Não é:** loja, catálogo ou rede social. O app não busca, não oferece e não indica onde baixar livros. Arquivos nunca são compartilhados entre contas. Livro com DRM não abre, e o app não tenta remover a proteção.
+**Não é:** loja, catálogo ou rede social. O app não hospeda nem oferece livros. Só indica o caminho legal: domínio público ou loja oficial. Arquivos nunca são compartilhados entre contas. Livro com DRM não abre, e o app não tenta remover a proteção.
 
 ## 2. Decisões em aberto
 
@@ -125,6 +125,8 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 - "Editar pastas" renomeia e apaga qualquer pasta, inclusive as fixas, e tem "Apagar todas". Os livros continuam na estante. Pasta fixa apagada pode ser trazida de volta.
 - Pasta vazia mostra um aviso e o botão Adicionar livro.
 
+**Arrastar para pastas.** Com o mouse, é só arrastar o livro. No toque, segurar 350 ms pega o livro e mexer antes disso rola a tela. Uma bandeja com as pastas sobe do rodapé, os cartões de pasta também recebem, e dá para desfazer. Dentro de uma pasta, a bandeja tem "Tirar da pasta". Pelo teclado, usar o campo Pasta em Editar livro.
+
 **Dentro da pasta.** Capas em grade, com o status embaixo, e um botão + que já adiciona naquela pasta.
 
 **Adicionar**
@@ -155,6 +157,7 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 - Em cima: voltar, título, lápis e três pontinhos. Embaixo: só a barra de progresso e a página.
 - **Arrastar para a esquerda** avança a página. **Para a direita**, volta. A página acompanha o dedo. No laptop, há também setas nas laterais.
 - **Segurar uma frase** abre o painel de grifo, com cinco cores, Anotar e Tirar grifo, e ajuste do início e do fim, palavra por palavra. Funciona em EPUB e em PDF com texto.
+- **Segurar e arrastar** estica o grifo, palavra por palavra, já pintado na última cor usada. O painel só abre ao soltar e fica do lado oposto da frase. A cor entra na hora, antes de o servidor responder. As caixas coloridas são nossas (`motores.ts`): a CSS Highlight API não aparece no Safari com `user-select: none`.
 - **Dois dedos** aproximam: no PDF, até 500%, com o ponto entre os dedos parado; no EPUB, mudam o tamanho da letra e o texto se reorganiza.
 - **Três pontinhos:** tamanho do texto, cor do fundo e cor da letra, com opções prontas e cor livre. Guardar a preferência por pessoa.
 - **Lápis:** anotação rápida, que vai para as anotações do livro com a página atual.
@@ -174,7 +177,7 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 
 ## 7. Próxima mordida (dica diária)
 
-- **Como está hoje:** a tela Hoje mostra um livro com gênero, tema, minirresumo e motivo, vindo de uma lista própria em `src/lib/dicas/catalogo.ts`. A escolha (`escolha.ts`) só indica livros **dos gêneros que a pessoa tem na estante** (com a estante vazia, vale qualquer um) e pesa as notas e as respostas. A capa é a **oficial**, do Open Library, e passa pelo nosso servidor; se falhar, entra a capa pronta. Ao tocar em "Quero ler" ou "Já li", uma cópia vai para o balde da pessoa. Quando acabam os livros daqueles gêneros, o cartão avisa. Ainda sem IA, sem Google Books e sem notificação: isso é a etapa 6.
+- **Como está hoje:** a tela Hoje mostra um livro com gênero, tema, minirresumo e motivo, vindo de uma lista própria em `src/lib/dicas/catalogo.ts`. A escolha (`escolha.ts`) só indica livros **dos gêneros que a pessoa tem na estante** (com a estante vazia, vale qualquer um) e pesa as notas e as respostas. A capa é a **oficial**, do Open Library, e passa pelo nosso servidor; se falhar, entra a capa pronta. Ao tocar em "Quero ler" ou "Já li", uma cópia vai para o balde da pessoa. Quando acabam os livros daqueles gêneros, vêm favoritos de outros. A lista só tem livro famoso, com nota de pelo menos 3,9 de 5 entre leitores da Open Library (clássicos sem votos suficientes entram sem mostrar nota). Ainda sem IA, sem Google Books e sem notificação: isso é a etapa 6.
 - Ao lado aparecem a **Dica do dia** (sobre leitura) e, quando há grifos, **Para relembrar** (um grifo da própria pessoa por dia).
 - Uma dica por dia, **todos os dias**, mesmo com um livro em andamento. Chega por notificação e aparece na tela Hoje.
 - Baseada no que a pessoa está lendo, no que terminou, nas notas e nas respostas anteriores.
@@ -189,7 +192,7 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 - Mostrar título, autor, capa e uma frase com o motivo.
 - Conferir cada sugestão na Google Books antes de mostrar. Nunca sugerir livro inexistente, já descartado ou que já está na estante.
 - Gerar as dicas em lote no servidor, para o botão responder na hora e não chamar a IA a cada toque.
-- A dica nunca traz link para baixar.
+- **Ler agora** guarda o livro na estante e abre a tela dele com **Baixar livro** (decisão do Gabriel em 29/12/2026). O link é sempre legal: Project Gutenberg, de graça e em português, para domínio público; Google Play Livros para os demais. Nunca apontar para cópia pirata.
 
 Um livro criado por dica não tem arquivo, então pode ser salvo sem número de páginas. Na tela dele, trocar "Ler agora" por "Adicionar arquivo", que completa o **mesmo** registro em vez de criar outro.
 
