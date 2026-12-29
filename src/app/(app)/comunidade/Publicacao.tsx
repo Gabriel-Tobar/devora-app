@@ -9,6 +9,7 @@ import { Elo } from "@/componentes/Elo";
 import { Icone } from "@/componentes/Icones";
 import { MenuPontos } from "@/componentes/MenuPontos";
 import { useRecado } from "@/componentes/Recados";
+import { Fundador } from "@/componentes/Selo";
 import type { PostNaTela } from "@/lib/comunidade/dados";
 import { linkCurto, plural, separar } from "@/lib/comunidade/regras";
 import { apagarPost, curtir, mudarPrivado } from "./acoes";
@@ -73,6 +74,7 @@ export function Publicacao({ post, aberta = false, aoApagar, aoMudar }: Props) {
         <div className="post-quem">
           <Link href={perfil} className="post-nome"><strong>{post.autor.nome}</strong></Link>
           <Elo xp={post.autor.xp} dono={post.meu ? undefined : post.autor.nome} />
+          {post.autor.fundador && <Fundador dono={post.meu ? undefined : post.autor.nome} />}
           <Link href={endereco} className="secundario post-quando"><time dateTime={post.data}>{post.quando}</time>{post.editado && ", editado"}</Link>
           {post.privado && <span className="post-privado"><Icone nome="cadeado" tamanho={14} />Só você vê</span>}
         </div>

@@ -3,13 +3,17 @@ import { Barra } from "@/componentes/Barra";
 import { Botao } from "@/componentes/Botao";
 import { Capa } from "@/componentes/Capa";
 import { CartaoElo } from "@/componentes/Elo";
+import { Icone } from "@/componentes/Icones";
 import { Prateleira } from "@/componentes/Prateleira";
+import { DesenhoSelo } from "@/componentes/Selo";
 import { lerFeedSePuder } from "@/lib/comunidade/dados";
 import { CATALOGO, DICAS_DE_LEITURA } from "@/lib/dicas/catalogo";
 import { escolherIndicacao, hojeEmSaoPaulo, sorte } from "@/lib/dicas/escolha";
 import { tempoDeLeitura } from "@/lib/leitura/conta";
 import { buscarPassos, buscarPerfil, listarLivros, propsCapa } from "@/lib/livros/dados";
 import { abreNoLeitor } from "@/lib/livros/regras";
+import { eventoDaVez, seloDoEvento } from "@/lib/selos";
+import { listarEventos } from "@/lib/selos-dados";
 import { exigirConta } from "@/lib/supabase/servidor";
 import { GradeLivros } from "./GradeLivros";
 import { NaComunidade } from "./NaComunidade";
@@ -17,12 +21,12 @@ import { ProximaMordida } from "./ProximaMordida";
 
 export default async function PaginaHoje() {
   const { supabase } = await exigirConta();
-  const [livros, passos, perfil, notas, respostas, grifos, conversas, paraMim] = await Promise.all([
+  const [livros, passos, perfil, notas, respostas, grifos, conversas, paraMim, eventos] = await Promise.all([
     listarLivros(), buscarPassos(), buscarPerfil(),
     supabase.from("notes").select("id, texto, pagina, book_id").order("created_at", { ascending: false }).limit(12),
     supabase.from("recommendations").select("titulo, resposta").order("respondida_em", { ascending: false }),
     supabase.from("highlights").select("texto, pagina, book_id").order("created_at", { ascending: false }).limit(200),
-    lerFeedSePuder({ p_limite: 3 }), lerFeedSePuder({ p_para_mim: true, p_limite: 2 }),
+    lerFeedSePuder({ p_limite: 3 }), lerFeedSePuder({ p_para_mim: true, p_limite: 2 }), listarEventos(),
   ]);
   const lendo = livros.filter((l) => l.status === "devorando")
     .sort((a, b) => (b.iniciado_em ?? "").localeCompare(a.iniciado_em ?? ""));
@@ -38,6 +42,9 @@ export default async function PaginaHoje() {
   const meusGrifos = grifos.data?.filter(naEstante) ?? [], anotacoes = notas.data?.filter(naEstante).slice(0, 3) ?? [];
   const relembrar = meusGrifos.length ? meusGrifos[Math.floor(sorte(`${dia}|${perfil.id}`) * meusGrifos.length)] : null;
   const faltam = atual?.paginas ? atual.paginas - atual.pagina_atual : 0;
+
+  const evento = eventoDaVez(eventos, dia, perfil.selos), selo = evento && seloDoEvento(evento, dia);
+  const irAoEvento = evento?.acao === "publicar" ? "/comunidade" : evento?.acao === "ler" && atual?.arquivo_path && abreNoLeitor(atual.formato) ? `/livro/${atual.id}/ler` : "/estante";
 
   const numeros = [
     [livros.length, "na estante"], [lendo.length, "devorando"],
@@ -82,6 +89,14 @@ export default async function PaginaHoje() {
           {numeros.map(([n, nome]) => <div key={nome} className="cartao"><dt>{nome}</dt><dd>{n.toLocaleString("pt-BR")}</dd></div>)}
         </dl>
       </section>
+
+      {selo && (
+        <Link href={irAoEvento} className="cartao evento">
+          <DesenhoSelo selo={selo} tamanho={64} />
+          <span><strong>{selo.nome}</strong><span>{selo.como}</span><span className="secundario">{selo.quando}. Vale um selo.</span></span>
+          <Icone nome="avancar" tamanho={20} />
+        </Link>
+      )}
 
       <section>
         <h2>Próxima mordida</h2>

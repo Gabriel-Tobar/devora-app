@@ -11,3 +11,9 @@ export async function entrarHoje(): Promise<{ ok: boolean }> {
   if (data > 0) revalidatePath("/", "layout");
   return { ok: true };
 }
+
+/** O aviso do selo já apareceu: não precisa vir de novo em outro aparelho. */
+export async function verSelo(selo: string) {
+  const { supabase, id } = await exigirConta();
+  await supabase.from("selos").update({ visto: true }).eq("user_id", id).eq("selo", selo);
+}

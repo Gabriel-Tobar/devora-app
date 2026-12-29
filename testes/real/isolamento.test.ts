@@ -102,6 +102,28 @@ describe("isolamento no Supabase de verdade", () => {
     }
   });
 
+  it("favorito: A vê título e capa enquanto B deixa, e nunca o livro", async () => {
+    const capa = `${idB}/${crypto.randomUUID()}.jpg`, assina = async () => (await a.storage.from("capas").createSignedUrl(capa, 60)).error;
+    ok(await b.storage.from("capas").upload(capa, new Blob(["x"], { type: "image/jpeg" }), { contentType: "image/jpeg" }));
+    try {
+      ok(await b.from("books").update({ capa_path: capa }).eq("id", livroB).select("id"));
+      expect(await assina()).toBeTruthy();
+      ok(await b.from("books").update({ favorito_em: new Date().toISOString() }).eq("id", livroB).select("id"));
+      expect(ok(await a.rpc("favoritos", { p_pessoa: idB }))).toEqual([{ titulo: "T", autor: "A", capa_modelo: null, capa_path: capa }]);
+      expect(await assina()).toBeNull();
+      expect(ok(await a.from("books").select("id").eq("id", livroB))).toEqual([]);
+      expect((await anonimo.rpc("favoritos", { p_pessoa: idB })).error?.code).toBe("42501");
+      ok(await b.from("books").update({ favorito_em: null, capa_path: null }).eq("id", livroB).select("id"));
+      expect(await assina()).toBeTruthy();
+    } finally { await b.storage.from("capas").remove([capa]); }
+  });
+
+  it("selos: ninguém escreve o próprio, nem se torna fundador", async () => {
+    expect((await a.from("selos").insert({ user_id: idA, selo: "boca-cheia" })).error?.code).toBe("42501");
+    expect((await a.from("membros").update({ fundador: true }).eq("id", idA)).error?.code).toBe("42501");
+    expect((await a.from("eventos").update({ ate: "2099-01-01" }).eq("id", "virada-2027")).error?.code).toBe("42501");
+  });
+
   it("XP: só o banco escreve", async () => {
     expect((await a.from("membros").update({ xp: 9999 }).eq("id", idA)).error?.code).toBe("42501");
     expect((await a.from("ganhos").insert({ user_id: idA, tipo: "dia", chave: "x", pontos: 25 })).error?.code).toBe("42501");

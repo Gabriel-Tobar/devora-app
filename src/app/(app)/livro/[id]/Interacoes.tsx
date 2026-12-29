@@ -5,7 +5,7 @@ import { Botao } from "@/componentes/Botao";
 import { AreaTexto, Campo } from "@/componentes/Campo";
 import { Icone } from "@/componentes/Icones";
 import { useRecado } from "@/componentes/Recados";
-import { anotar, darNota, relerLivro, terminarLivro } from "../../livros-acoes";
+import { anotar, darNota, favoritar, relerLivro, terminarLivro } from "../../livros-acoes";
 
 /** "Já terminei" ou, em livro terminado, "Ler de novo". */
 export function MudarLeitura({ id, terminado }: { id: string; terminado: boolean }) {
@@ -22,6 +22,20 @@ export function MudarLeitura({ id, terminado }: { id: string; terminado: boolean
       <Botao variante="contorno" disabled={ocupado} onClick={mudar}>{terminado ? "Ler de novo" : "Já terminei"}</Botao>
       {erro && <p className="aviso" role="alert">{erro}</p>}
     </>
+  );
+}
+
+/** Coração no alto da página do livro. Muda na hora; o servidor confirma depois. */
+export function Favoritar({ id, favorito }: { id: string; favorito: boolean }) {
+  const [vista, otimista] = useOptimistic(favorito);
+  const [, iniciar] = useTransition();
+  const recado = useRecado();
+  return (
+    <Botao variante="icone" className="favoritar" aria-label="Favorito" aria-pressed={vista} onClick={() => iniciar(async () => {
+      otimista(!vista);
+      const r = await favoritar(id, !vista).catch(() => ({ erro: "Sem conexão. Tente de novo.", ok: undefined }));
+      recado({ texto: r.erro ?? r.ok! });
+    })}><Icone nome="curtir" cheio={vista} /></Botao>
   );
 }
 

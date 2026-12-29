@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { flushSync } from "react-dom";
 import { Avatar } from "@/componentes/Avatar";
 import { marcando, simples, TEXTO_MAXIMO } from "@/lib/comunidade/regras";
 import { useComunidade } from "./Contexto";
@@ -21,9 +22,9 @@ export function Texto({ rotulo, dica, linhas, valor, ocupado, aoMudar, area }: P
   const marcar = (i: number) => {
     const antes = `${valor.slice(0, m!.de)}@${achadas[i].arroba} `, depois = valor.slice(cursor!).replace(/^ /, "");
     if (antes.length + depois.length > TEXTO_MAXIMO) return;
-    aoMudar(antes + depois);
-    setCursor(null);
-    requestAnimationFrame(() => { area.current?.focus(); area.current?.setSelectionRange(antes.length, antes.length); });
+    // O cursor vai para o lugar na hora: depois, ele pularia a letra de quem já está digitando.
+    flushSync(() => { aoMudar(antes + depois); setCursor(null); });
+    area.current?.focus(); area.current?.setSelectionRange(antes.length, antes.length);
   };
   const tecla = (e: React.KeyboardEvent) => {
     if (!achadas.length) return;

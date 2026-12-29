@@ -4,7 +4,9 @@ import { useState } from "react";
 import { EntradaArquivo } from "@/componentes/EntradaArquivo";
 import { ErroDeArquivo, lerArquivo, type DadosDoArquivo } from "@/lib/livros/arquivo";
 import type { Pasta } from "@/lib/supabase/tipos";
+import type { Gratis } from "@/lib/dicas/onde";
 import { FormLivro, type Inicial } from "../FormLivro";
+import { OndeAchar } from "./OndeAchar";
 
 const ACEITA = ".epub,.pdf,.mobi,.azw3,.fb2,.cbz,.txt";
 const PASSOS: [string, [string, string][]][] = [
@@ -21,12 +23,12 @@ const PASSOS: [string, [string, string][]][] = [
 ];
 
 type Props = {
-  pastas: Pick<Pasta, "id" | "nome">[]; pastaInicial?: string; etiquetas: string[];
+  pastas: Pick<Pasta, "id" | "nome">[]; pastaInicial?: string; etiquetas: string[]; gratis: Gratis[];
   /** Livro que já existe sem arquivo: completa o mesmo registro. */
   livro?: { id: string; capaUrl: string | null; dados: Inicial };
 };
 
-export function Adicionar({ pastas, pastaInicial, livro, etiquetas }: Props) {
+export function Adicionar({ pastas, pastaInicial, livro, etiquetas, gratis }: Props) {
   const [lido, setLido] = useState<{ arquivo: File; dados: DadosDoArquivo } | null>(null);
   const [lendo, setLendo] = useState(false);
   const [erro, setErro] = useState<string>();
@@ -69,6 +71,7 @@ export function Adicionar({ pastas, pastaInicial, livro, etiquetas }: Props) {
         <p>EPUB, PDF, MOBI, AZW3, FB2, CBZ ou TXT. Até 50 MB.</p>
         {erro && <p className="aviso aviso-caixa" role="alert">{erro}</p>}
       </section>
+      <OndeAchar gratis={gratis} titulo={livro?.dados.titulo} />
       <div className="lado-a-lado">
         {PASSOS.map(([nome, passos]) => (
           <section key={nome} className="cartao">

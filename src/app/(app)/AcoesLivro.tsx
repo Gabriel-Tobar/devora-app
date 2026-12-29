@@ -5,11 +5,11 @@ import { Botao } from "@/componentes/Botao";
 import { Janela } from "@/componentes/Janela";
 import { MenuPontos } from "@/componentes/MenuPontos";
 import { useRecado } from "@/componentes/Recados";
-import { apagarLivro, moverLivro, trazerLivro } from "./livros-acoes";
+import { apagarLivro, favoritar, moverLivro, trazerLivro } from "./livros-acoes";
 
 type Pasta = { id: string; nome: string };
-type Props = { id: string; titulo: string; pasta: string | null; pastas: Pasta[] };
-const SEM_CONEXAO = { erro: "Sem conexão. Tente de novo." };
+type Props = { id: string; titulo: string; pasta: string | null; favorito: boolean; pastas: Pasta[] };
+const SEM_CONEXAO: { erro?: string; ok?: string } = { erro: "Sem conexão. Tente de novo." };
 
 /** Exclui e oferece Desfazer. O recado fica no layout, então vale mesmo depois de o livro sumir da tela. */
 export function useExcluirLivro() {
@@ -26,8 +26,8 @@ export function useExcluirLivro() {
   };
 }
 
-/** Três pontos em cima da capa: editar, mudar de pasta, falar na comunidade e excluir. */
-export function AcoesLivro({ id, titulo, pasta, pastas }: Props) {
+/** Três pontos em cima da capa: favoritar, editar, mudar de pasta, falar na comunidade e excluir. */
+export function AcoesLivro({ id, titulo, pasta, favorito, pastas }: Props) {
   const [janela, setJanela] = useState<"pasta" | "excluir" | null>(null);
   const [erro, setErro] = useState<string>();
   const [ocupado, iniciar] = useTransition();
@@ -45,6 +45,7 @@ export function AcoesLivro({ id, titulo, pasta, pastas }: Props) {
   return (
     <>
       <MenuPontos rotulo={`Opções de ${titulo}`} className="pontos-capa" itens={[
+        { nome: favorito ? "Tirar dos favoritos" : "Favoritar", icone: "curtir", aoEscolher: () => iniciar(async () => { const r = await favoritar(id, !favorito).catch(() => SEM_CONEXAO); recado({ texto: r.erro ?? r.ok! }); }) },
         { nome: "Editar", icone: "lapis", href: `/livro/${id}/editar` },
         { nome: "Mudar de pasta", icone: "pasta", aoEscolher: () => abrir("pasta") },
         { nome: "Falar na comunidade", icone: "comentar", href: `/comunidade?livro=${id}` },

@@ -1,5 +1,5 @@
 // Sons do Mordômetro, tocados na hora pelo navegador: uma mordida e notas que sobem. Sem arquivo de áudio.
-export type Som = "xp" | "elo";
+export type Som = "xp" | "elo" | "selo";
 const CHAVE = "som";
 let contexto: AudioContext | undefined;
 
@@ -36,6 +36,17 @@ export function compor(c: BaseAudioContext, som: Som, t = c.currentTime) {
     }
   };
 
+  if (som === "selo") {
+    // Um carimbo: batida grave e seca, e duas notas que se abrem.
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(58, t + 0.12);
+    g.gain.setValueAtTime(0.36, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    o.connect(g).connect(saida); o.start(t); o.stop(t + 0.22);
+    mordida(t, 0.5);
+    [783.99, 1174.66].forEach((hz, i) => nota(hz, t + 0.16 + i * 0.1, 0.4, 0.26));
+    [987.77, 1567.98].forEach((hz) => nota(hz, t + 0.38, 0.9, 0.2));
+    return 1.4;
+  }
   mordida(t, 0.9); mordida(t + 0.1, 0.7);
   if (som === "xp") {
     [659.25, 783.99, 1046.5].forEach((hz, i) => nota(hz, t + 0.2 + i * 0.085, i === 2 ? 0.55 : 0.28, 0.3));

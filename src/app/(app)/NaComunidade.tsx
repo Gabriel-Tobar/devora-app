@@ -3,6 +3,7 @@ import { Avatar } from "@/componentes/Avatar";
 import { Botao } from "@/componentes/Botao";
 import { Medalha } from "@/componentes/Elo";
 import { Icone } from "@/componentes/Icones";
+import { Pato } from "@/componentes/Selo";
 import type { PostNaTela } from "@/lib/comunidade/dados";
 import { plural } from "@/lib/comunidade/regras";
 import { lerElo } from "@/lib/elos";
@@ -14,7 +15,7 @@ function Conversa({ p, motivo }: { p: PostNaTela; motivo?: string }) {
     <Link href={`/comunidade/${p.id}`} className="cartao conversa">
       <Avatar nome={p.autor.nome} foto={p.autor.foto} tamanho={40} />
       <span className="conversa-texto">
-        <span className="conversa-topo"><strong>{p.meu ? "Você" : p.autor.nome}</strong><Medalha elo={lerElo(p.autor.xp).elo} tamanho={18} nome /><span className="secundario">{p.quando}</span></span>
+        <span className="conversa-topo"><strong>{p.meu ? "Você" : p.autor.nome}</strong><Medalha elo={lerElo(p.autor.xp).elo} tamanho={18} nome />{p.autor.fundador && <Pato tamanho={20} nome />}<span className="secundario">{p.quando}</span></span>
         {motivo && <span className="secundario">{motivo}</span>}
         <span className="conversa-frase">{resumo(p)}</span>
         {!motivo && <span className="secundario conversa-pe"><Icone nome="curtir" tamanho={16} /><span aria-label={plural(p.curtidas, "curtida", "curtidas")}>{p.curtidas}</span><Icone nome="comentar" tamanho={16} /><span aria-label={plural(p.respostas, "comentário", "comentários")}>{p.respostas}</span></span>}

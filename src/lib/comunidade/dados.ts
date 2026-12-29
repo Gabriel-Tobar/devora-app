@@ -7,13 +7,13 @@ import { exigirConta } from "@/lib/supabase/servidor";
 import type { Membro, PostDoFeed } from "@/lib/supabase/tipos";
 import { arrobasEm, haQuanto, nomePublico, POR_PAGINA, simples } from "./regras";
 
-export type Pessoa = { id: string; nome: string; arroba: string; bio: string; foto: string | null; xp: number; desde: string; eu: boolean };
+export type Pessoa = { id: string; nome: string; arroba: string; bio: string; foto: string | null; xp: number; desde: string; eu: boolean; fundador: boolean };
 export type PostNaTela = {
   id: string; respostaA: string | null; texto: string; trecho: string | null; data: string; quando: string; meu: boolean;
   /** Sem `modelo`, não é um livro da estante: é a estante toda ou outro assunto, e aparece sem capa. */
   livro: { titulo: string; autor: string; modelo: ModeloCapa | null; imagem: string | null } | null;
   imagem: { caminho: string; url: string | null } | null; link: string | null; privado: boolean; editado: boolean;
-  autor: { id: string; nome: string; arroba: string; foto: string | null; xp: number };
+  autor: { id: string; nome: string; arroba: string; foto: string | null; xp: number; fundador: boolean };
   curtidas: number; respostas: number; curti: boolean;
   /** @ que aparecem no texto e existem, com o id de cada pessoa. */
   pessoas: Record<string, string>;
@@ -39,7 +39,7 @@ async function comImagens(linhas: PostDoFeed[], eu: string): Promise<PostNaTela[
     } : null,
     imagem: p.imagem_path ? { caminho: p.imagem_path, url: imagens.get(p.imagem_path) ?? null } : null,
     link: p.link, privado: p.privado, editado: Boolean(p.editado_em),
-    autor: { id: p.user_id, nome: nomePublico(p.nome), arroba: p.arroba, foto: (p.foto_path && fotos.get(p.foto_path)) || null, xp: p.xp },
+    autor: { id: p.user_id, nome: nomePublico(p.nome), arroba: p.arroba, foto: (p.foto_path && fotos.get(p.foto_path)) || null, xp: p.xp, fundador: p.fundador },
     curtidas: Number(p.curtidas), respostas: Number(p.respostas), curti: p.curti, pessoas,
   }));
 }
@@ -61,7 +61,7 @@ async function naTela(membros: Membro[], eu: string): Promise<Pessoa[]> {
   const fotos = await assinar("fotos", membros.flatMap((m) => m.foto_path ?? []));
   return membros.map((m) => ({
     id: m.id, nome: nomePublico(m.nome), arroba: m.arroba, bio: m.bio, foto: (m.foto_path && fotos.get(m.foto_path)) || null,
-    xp: m.xp, desde: m.created_at, eu: m.id === eu,
+    xp: m.xp, desde: m.created_at, eu: m.id === eu, fundador: m.fundador,
   }));
 }
 
@@ -98,11 +98,22 @@ export async function buscarPessoas(busca: string) {
   return (await listarPessoas()).filter((p) => simples(`${p.nome} @${p.arroba} ${p.bio}`).includes(b));
 }
 
+export type LivroFavorito = { titulo: string; autor: string; modelo: ModeloCapa; imagem: string | null };
+
+/** Os livros que a pessoa escolheu mostrar, do favorito mais novo para o mais antigo. */
+export async function favoritosDe(quem: string): Promise<LivroFavorito[]> {
+  const { supabase } = await exigirConta();
+  const { data } = await supabase.rpc("favoritos", { p_pessoa: quem }, { get: true });
+  const capas = await assinar("capas", data?.flatMap((l) => l.capa_path ?? []) ?? []);
+  return (data ?? []).map((l) => ({ titulo: l.titulo, autor: l.autor, modelo: comoModelo(l.capa_modelo), imagem: (l.capa_path && capas.get(l.capa_path)) || null }));
+}
+
 export async function buscarPessoa(quem: string) {
   const { supabase, id } = await exigirConta();
-  const [{ data, error }, posts] = await Promise.all([
+  const [{ data, error }, posts, devorados] = await Promise.all([
     supabase.from("membros").select("*").eq("id", quem).maybeSingle(),
-    supabase.from("posts").select("id", { count: "exact", head: true }).eq("user_id", quem).is("resposta_a", null)]);
+    supabase.from("posts").select("id", { count: "exact", head: true }).eq("user_id", quem).is("resposta_a", null),
+    supabase.rpc("devorados", { p_pessoa: quem }, { get: true })]);
   if (error) throw new Error("Não foi possível carregar o perfil.");
-  return data ? { ...(await naTela([data], id))[0], publicacoes: posts.count ?? 0 } : null;
+  return data ? { ...(await naTela([data], id))[0], publicacoes: posts.count ?? 0, devorados: Number(devorados.data ?? 0) } : null;
 }

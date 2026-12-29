@@ -69,7 +69,7 @@ test("perfil com bio, publicar com livro, curtir, comentar, buscar e excluir", a
   await busca.fill(marca);
   await outra.locator(".achados a").click();
   await expect(outra.locator(".sobre")).toContainText(bio);
-  await expect(outra.locator(".sobre")).toContainText("1 publicação");
+  await expect(outra.locator(".sobre-numeros > div", { hasText: "publicação" }).locator("dd")).toHaveText("1");
   await expect(outra.getByRole("link", { name: "Editar perfil" })).toHaveCount(0);
   expect(await outra.content()).not.toContain(process.env[`E2E_EMAIL_${minhaConta()}`]!);
   await foto(outra, "comunidade-perfil", true);

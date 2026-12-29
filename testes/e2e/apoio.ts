@@ -95,6 +95,7 @@ export async function limpar() {
   await c.from("books").update({ status: "fila" }).eq("user_id", id).eq("status", "devorado");
   await Promise.all([c.from("books").delete().eq("user_id", id), c.from("folders").delete().eq("user_id", id), c.from("recommendations").delete().eq("user_id", id),
     c.from("posts").delete().eq("user_id", id).is("resposta_a", null), // respostas e curtidas saem com a publicação de quem recebeu
+    c.from("selos").update({ visto: true }).eq("user_id", id).eq("visto", false), // aviso antigo não entra no meio do teste
     c.from("profiles").update({ bio: "", foto_path: null, preferencias_leitor: {}, pastas_fixas: {}, verificado_em: null }).eq("id", id)]);
   for (const b of ["livros", "capas", "fotos", "publicacoes"]) {
     const { data: arquivos } = await c.storage.from(b).list(id);

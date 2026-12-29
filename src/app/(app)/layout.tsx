@@ -9,10 +9,12 @@ import { Recados } from "@/componentes/Recados";
 import { SemInternet } from "@/componentes/SemInternet";
 import { Menu } from "@/componentes/Menu";
 import { buscarPerfil } from "@/lib/livros/dados";
-import { entrarHoje } from "./ganhos-acoes";
+import { descreverSelos } from "@/lib/selos-dados";
+import { entrarHoje, verSelo } from "./ganhos-acoes";
 
 async function Protegido({ children }: { children: React.ReactNode }) {
-  const { id, nome, email, foto, xp, ganho } = await buscarPerfil();
+  const { id, nome, email, foto, xp, ganho, fundador, selosNovos } = await buscarPerfil();
+  const novos = selosNovos.length ? await descreverSelos(selosNovos) : [];
   return (
     <div className="app">
       <main className="conteudo">
@@ -24,10 +26,10 @@ async function Protegido({ children }: { children: React.ReactNode }) {
             <LinkPerfil nome={nome || email} foto={foto} />
           </div>
         </div>
-        <Recados conta={{ id, xp, ganho }} aoEntrar={entrarHoje}>{children}</Recados>
+        <Recados conta={{ id, xp, ganho, novos }} aoEntrar={entrarHoje} aoVerSelo={verSelo}>{children}</Recados>
       </main>
       <SemInternet />
-      <Menu nome={nome || email} foto={foto} xp={xp} />
+      <Menu nome={nome || email} foto={foto} xp={xp} fundador={fundador} />
     </div>
   );
 }

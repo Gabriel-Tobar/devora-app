@@ -5,6 +5,8 @@ import { Capa } from "@/componentes/Capa";
 import { Carregamento } from "@/componentes/Carregamento";
 import { Icone } from "@/componentes/Icones";
 import { Logo } from "@/componentes/Logo";
+import { DesenhoSelo, Fundador, Pato } from "@/componentes/Selo";
+import { SELOS } from "@/lib/selos";
 
 // Vitrine dos componentes, só em desenvolvimento.
 export default async function Vitrine({ searchParams }: PageProps<"/componentes">) {
@@ -29,6 +31,12 @@ export default async function Vitrine({ searchParams }: PageProps<"/componentes"
       <Barra valor={0} rotulo="Vazia" />
       <Barra valor={33} rotulo="Progresso" />
       <Barra valor={100} rotulo="Cheia" />
+      <section aria-label="Selos">
+        <Pato tamanho={148} /><Pato tamanho={72} /><Pato tamanho={24} /><Pato tamanho={20} /><Fundador dono="Ana" completo /><Fundador />
+        {SELOS.map((s) => <DesenhoSelo key={s.id} selo={s} />)}
+        {(["brilho", "oculos", "sol", "estante"] as const).map((icone) => <DesenhoSelo key={icone} selo={{ icone, tom: "evento" }} />)}
+        <DesenhoSelo selo={SELOS[2]} apagado /><DesenhoSelo selo={SELOS[5]} apagado /><DesenhoSelo selo={SELOS[6]} tamanho={148} />
+      </section>
       <section className="vitrine-capas">
         <Capa titulo="Dom Casmurro" autor="Machado de Assis" modelo="preto" />
         <Capa titulo="Dom Casmurro" autor="Machado de Assis" modelo="preto" lido={33} />

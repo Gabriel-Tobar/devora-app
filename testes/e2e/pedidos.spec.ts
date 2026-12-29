@@ -131,7 +131,7 @@ test("terminar um livro dá 50 XP: aviso no canto, Mordômetro e classificação
   await page.getByRole("button", { name: "Já terminei" }).click();
 
   // O aviso fica no canto de baixo, à direita, e leva ao Mordômetro.
-  const aviso = page.locator(".ganho");
+  const aviso = page.locator(".ganho:not(.ganho-selo)"); // o selo do primeiro livro vem depois
   await expect(aviso).toContainText("+50 XP");
   if (subiu) await expect(aviso).toContainText(`Você chegou a ${agora.elo.nome}`);
   await page.waitForTimeout(900); // a entrada do cartão; os raios de quem sobe de elo giram sem parar

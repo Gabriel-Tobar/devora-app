@@ -51,7 +51,7 @@ describe("status e progresso", () => {
 describe("ajustes do leitor", () => {
   it("valor ruim volta ao padrão", () => {
     expect(lerPreferencias(null)).toEqual(PADRAO);
-    expect(lerPreferencias({ tamanho: 999, fundo: "red;x", letra: "#ffffff" })).toEqual({ tamanho: 40, fundo: PADRAO.fundo, letra: "#FFFFFF" });
+    expect(lerPreferencias({ tamanho: 999, fundo: "red;x", letra: "#ffffff", noite: "sim" })).toEqual({ tamanho: 40, fundo: PADRAO.fundo, letra: "#FFFFFF", noite: false });
   });
   it("contraste", () => expect(Math.round(contraste("#000000", "#FFFFFF"))).toBe(21));
 });

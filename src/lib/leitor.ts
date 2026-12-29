@@ -1,5 +1,9 @@
-export type Preferencias = { tamanho: number; fundo: string; letra: string };
-export const PADRAO: Preferencias = { tamanho: 18, fundo: "#F6F5F2", letra: "#141414" };
+export type Preferencias = { tamanho: number; fundo: string; letra: string; noite: boolean };
+export const PADRAO: Preferencias = { tamanho: 18, fundo: "#F6F5F2", letra: "#141414", noite: false };
+/** Modo Noite: marrom quase preto e letra âmbar, sem branco nem azul. As cores da pessoa continuam guardadas para o dia. */
+export const NOITE = { fundo: "#17110B", letra: "#E2C49A" } as const;
+/** As cores que valem agora. */
+export const coresDe = (p: Preferencias) => (p.noite ? NOITE : { fundo: p.fundo, letra: p.letra });
 export const TAMANHO = { min: 14, max: 40, passo: 2 };
 export const FUNDOS = [["#F6F5F2", "Claro"], ["#FFFFFF", "Branco"], ["#DEDBD5", "Areia"], ["#141414", "Preto"]] as const;
 export const LETRAS = [["#141414", "Preta"], ["#5E5B57", "Cinza"], ["#FF5A1F", "Laranja"], ["#F6F5F2", "Clara"]] as const;
@@ -14,6 +18,7 @@ export function lerPreferencias(valor: unknown): Preferencias {
     tamanho: Number.isFinite(t) && t > 0 ? Math.min(TAMANHO.max, Math.max(TAMANHO.min, Math.round(t))) : PADRAO.tamanho,
     fundo: ehCor(v.fundo) ? v.fundo.toUpperCase() : PADRAO.fundo,
     letra: ehCor(v.letra) ? v.letra.toUpperCase() : PADRAO.letra,
+    noite: v.noite === true,
   };
 }
 

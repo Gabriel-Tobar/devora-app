@@ -27,17 +27,17 @@ beforeAll(async () => {
 
 describe("comunidade", () => {
   it("o perfil público acompanha o privado, que continua fechado", async () => {
-    expect((await como(BIA, "select nome, bio, verificado from membros order by nome")).rows)
-      .toEqual([{ nome: "Ana", bio: "Leio de tudo", verificado: false }, { nome: "Bia", bio: "", verificado: false }]);
+    expect((await como(BIA, "select nome, bio, fundador from membros order by nome")).rows)
+      .toEqual([{ nome: "Ana", bio: "Leio de tudo", fundador: false }, { nome: "Bia", bio: "", fundador: false }]);
     expect((await como(BIA, "select id from profiles")).rows).toEqual([{ id: BIA }]);
   });
 
   it("ninguém muda o perfil público, nem o próprio, direto", async () => {
-    await expect(como(ANA, "update membros set oculto = false, verificado = true")).rejects.toThrow(/permission denied/);
+    await expect(como(ANA, "update membros set oculto = false, fundador = true")).rejects.toThrow(/permission denied/);
     await expect(como(ANA, "delete from membros")).rejects.toThrow(/permission denied/);
   });
 
-  it.each(["membros", "posts", "curtidas", "ganhos", "vistas"])("%s: sem login, acesso negado", async (t) => {
+  it.each(["membros", "posts", "curtidas", "ganhos", "vistas", "selos", "eventos"])("%s: sem login, acesso negado", async (t) => {
     await expect(como(null, `select * from ${t}`)).rejects.toThrow(/permission denied/);
   });
   it("feed: sem login, acesso negado", async () => { await expect(como(null, "select * from feed()")).rejects.toThrow(/permission denied/); });

@@ -8,6 +8,7 @@ import { Botao } from "./Botao";
 import { Medalha } from "./Elo";
 import { Icone, type NomeIcone } from "./Icones";
 import { Logo } from "./Logo";
+import { Pato } from "./Selo";
 import { lerElo } from "@/lib/elos";
 
 type Aba = { rota: string; nome: string; icone: NomeIcone; filhas?: string };
@@ -21,7 +22,7 @@ const ABAS: Aba[] = [
 ];
 
 /** Embaixo e só com ícones no celular e no tablet; aberta na lateral no laptop. */
-export function Menu({ nome, foto, xp }: { nome: string; foto: string | null; xp: number }) {
+export function Menu({ nome, foto, xp, fundador }: { nome: string; foto: string | null; xp: number; fundador: boolean }) {
   const atual = usePathname();
   // O item acende no clique, sem esperar a tela chegar.
   const [indo, setIndo] = useState<{ de: string; para: string } | null>(null);
@@ -48,7 +49,7 @@ export function Menu({ nome, foto, xp }: { nome: string; foto: string | null; xp
         <Link href="/perfil" className="menu-conta" aria-label={`Perfil, ${nome}`} aria-current={dentro("/perfil") ? "page" : undefined}>
           <Avatar nome={nome} foto={foto} tamanho={40} />
           <span className="menu-conta-nome"><span>{nome}</span><span className="secundario">Ver perfil</span></span>
-          <Medalha elo={lerElo(xp).elo} tamanho={22} />
+          <span className="menu-conta-selos"><Medalha elo={lerElo(xp).elo} tamanho={22} />{fundador && <Pato tamanho={22} />}</span>
         </Link>
       </div>
     </nav>

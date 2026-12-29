@@ -130,7 +130,7 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 
 **Arrastar para pastas.** Com o mouse, é só arrastar o livro. No toque, segurar 350 ms pega o livro e mexer antes disso rola a tela. Uma bandeja com as pastas sobe do rodapé, os cartões de pasta também recebem, e dá para desfazer. Dentro de uma pasta, a bandeja tem "Tirar da pasta". Pelo teclado, usar o campo Pasta em Editar livro.
 
-**Três pontos em cada livro.** Com o mouse, aparecem ao passar por cima; no toque, ficam sempre à mostra. Editar, Mudar de pasta, Falar na comunidade e Excluir. Excluir pede confirmação e dá para desfazer.
+**Três pontos em cada livro.** Com o mouse, aparecem ao passar por cima; no toque, ficam sempre à mostra. Editar, Mudar de pasta, Favoritar, Falar na comunidade e Excluir. Excluir pede confirmação e dá para desfazer.
 
 **Dentro da pasta.** Capas em grade, com o status embaixo, e um botão + que já adiciona naquela pasta.
 
@@ -138,17 +138,18 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 - Entrada **somente por arquivo**. Não há opção de link.
 - Formatos: EPUB, PDF, MOBI, AZW3, FB2, CBZ e TXT.
 - Passo a passo separado para celular ou tablet e para computador.
+- **Ainda não tem o arquivo?** A pessoa escreve o título e abre um dos lugares da lista (`src/lib/dicas/fontes.ts`): Project Gutenberg, Wikisource, Domínio Público, SciELO Livros, BibliON (empréstimo) e Google Play Livros (compra). Se o título estiver na nossa lista de domínio público, aparece o link direto para baixar. Só entram lugares legais, nunca site de cópia pirata.
 - Depois de escolher o arquivo, vai **direto para Conferir livro**.
 
 **Conferir livro / Editar livro**
 - Capa, título, autor, gênero e páginas já vêm preenchidos com o que houver no arquivo.
 - **Salvar só libera com capa, título, autor, gênero e número de páginas maior que zero.** Mostrar o que falta, por exemplo: "Falta: autor, gênero."
-- Status e pasta têm valor padrão. **Etiquetas são opcionais**: já vêm prontas (Devorar, Devorados, Favorito, Reler, Emprestado), as que a pessoa cria ficam salvas, e basta tocar para usar.
+- Status e pasta têm valor padrão. **Etiquetas são opcionais**: já vêm prontas (Devorar, Devorados, Reler, Emprestado), as que a pessoa cria ficam salvas, e basta tocar para usar.
 - Não há escolha de cor de capa. Sem imagem, o app monta a capa laranja com título e autor.
 - Listas de escolha usam o componente `Selecao`, nunca a lista do navegador.
 - Dá para mudar tudo, menos o conteúdo do livro.
 
-**Livro.** Capa, dados, progresso, "Ler agora", "Já terminei" ou "Ler de novo", nota de 1 a 5, anotações com número da página e botão de três pontinhos para editar.
+**Livro.** Capa, dados, progresso, "Ler agora", "Já terminei" ou "Ler de novo", nota de 1 a 5, anotações com número da página, coração para favoritar e botão de três pontinhos para editar.
 
 **Comunidade.** "Além de devorar, nós compartilhamos." Publicações de até 500 letras, com curtidas e comentários.
 - Dá para juntar uma imagem, um link, um grifo e um livro: um da estante, a estante toda ou outro livro ou assunto, escrito na hora.
@@ -157,7 +158,9 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 - **Desempenho:** visualizações (pessoas diferentes), quantas vezes apareceu na tela, aberturas da conversa, curtidas, comentários e um destaque. Só quem publicou vê, e só os totais: nunca quem viu. As visitas de quem publicou não contam.
 - Uma publicação privada esconde os comentários dela.
 - **Busca** acha pessoas e publicações, sem ligar para acento. Embaixo, **Perfis sugeridos** mostra todo mundo: desliza de lado no celular e no tablet, fica fixo ao lado no computador.
-- Cada perfil tem foto, nome, @, elo, bio e publicações. A bio só é escrita em Perfil. E-mail, estante e arquivos nunca aparecem.
+- Cada perfil tem foto, nome, @, elo, bio, **total de livros devorados**, favoritos, selos e publicações. A bio só é escrita em Perfil. E-mail, arquivos e o resto da estante nunca aparecem.
+
+**Favoritos.** O coração na tela do livro e o item nos três pontos da estante marcam o livro (`books.favorito_em`). Título, autor e capa dos favoritos ficam públicos no perfil, e o app avisa isso ao favoritar. Favorito excluído ou tirado some na hora.
 
 **Mordômetro.** A etiqueta com o elo aparece nas publicações, nos perfis, no Perfil e em Hoje, e muda de cor com o elo. Tocar nela abre, na mesma tela, o progresso, como ganhar pontos, todos os elos, o botão "Ver classificação" e o de ligar e desligar o som.
 
@@ -181,23 +184,46 @@ Tirar o livro de Devorado sem ser por "Ler de novo" tira os pontos daquela leitu
 
 **Classificação.** Todo mundo da Devora por XP, público para quem tem conta. Duas abas: **Geral** e o **elo da pessoa**. No alto, o lugar dela nas duas; depois, pódio e lista, cada linha abre o perfil. Quem empata divide o lugar. Atualiza ao recarregar ou no botão de atualizar.
 
-**Avisos.** Aparecem no canto de baixo, à direita, nunca no meio (`src/componentes/Recados.tsx`). XP novo ganha um cartão próprio, em que a medalha é mordida e a barra anda; tocar nele abre o Mordômetro. Subir de elo tem animação e som maiores. O som é feito na hora pelo navegador (`src/lib/som.ts`), sem arquivo, e só sai depois do primeiro toque na página, por regra dos navegadores.
+**Selos.** Ficam no perfil: coloridos os que a pessoa ganhou, cinza os que faltam (só ela vê os que faltam e o andamento). Tocar em um abre o que ele pede.
+
+| Selo | Como ganhar |
+|---|---|
+| Mesa Posta | completar os primeiros passos |
+| Primeira Mordida | devorar um livro |
+| Boca Cheia | devorar 5 livros |
+| Cardápio Variado | devorar 3 gêneros diferentes |
+| Bis | reler pelo botão "Ler de novo" |
+| Fome de Todo Dia | abrir a Devora 7 dias seguidos |
+| Coruja | virar uma página entre 0h e 5h |
+| Caneta Solta | 25 grifos |
+| Língua Solta | 10 publicações, até 5 por dia |
+| Caiu no Gosto | 5 curtidas em uma publicação |
+
+- Nomes, textos e desenhos ficam em `src/lib/selos.ts`. Quem entrega é o banco (`private.medir_selos`), nunca a tela.
+- Corrigir em até um dia o que deu o selo (desmarcar "Já terminei", apagar a publicação) tira o selo. Depois disso, ele não sai mais.
+
+**Eventos.** Selos que só dá para ganhar em certas datas (horário de São Paulo). Hoje mostra o evento que está valendo ou que começa em até três dias. Já marcados: Virada de Página (31/12 a 02/01, virar uma página no leitor), Dia do Leitor (07/01, publicar), Maratona de Verão (10 a 31/01, devorar 2 livros) e Semana do Livro (19 a 25/04, devorar 1 livro). **Evento novo é só uma linha** na tabela `eventos`, sem mexer no código: `acao` é `ler`, `devorar` ou `publicar`, `meta` é quantas vezes e `icone` é um nome de `Icones.tsx`.
+
+**Esfomeado.** Selo dourado com um pato, só de quem fundou a Devora (`membros.fundador`, ligado à mão no banco). Não aparece na lista de selos. Fica ao lado do elo nas publicações, na classificação e nos perfis, e ao tocar diz: "É um selo dado apenas para quem fundou a Devora."
+
+**Avisos.** Aparecem no canto de baixo, à direita, nunca no meio (`src/componentes/Recados.tsx`). XP novo ganha um cartão próprio, em que a medalha é mordida e a barra anda; tocar nele abre o Mordômetro. Subir de elo tem animação e som maiores. Selo novo também ganha cartão e som, depois do cartão de XP, e só uma vez (`selos.visto`). O som é feito na hora pelo navegador (`src/lib/som.ts`), sem arquivo, e só sai depois do primeiro toque na página, por regra dos navegadores.
 
 **Grifos e anotações.** Ficam na página de cada livro, com Remover (pede confirmação; ao remover um grifo, as anotações dele continuam) e Compartilhar, que leva o grifo para a Comunidade.
 
-**Configurações.** Ajustes de leitura com prévia (tamanho, fundo e letra), atalho para foto e nome, e "Sair de todos os aparelhos".
+**Configurações.** Ajustes de leitura com prévia (Noite, tamanho, fundo e letra), atalho para foto e nome, "Sair de todos os aparelhos" e **Achou um problema?**, que abre o WhatsApp do Gabriel com a mensagem começada. O número fica na variável `WHATSAPP_CONTATO`, fora do código, que é público. Sem a variável, o cartão não aparece.
 
-**Perfil.** Foto (trocar ou tirar), nome, bio (até 280 letras), e-mail e "Sair da conta". Sem telefone e sem troca de senha.
+**Perfil.** Foto (trocar ou tirar), nome, bio (até 280 letras), e-mail, total de livros devorados, favoritos, selos com o que falta para cada um e "Sair da conta". Sem telefone e sem troca de senha.
 
 ## 6. Leitura
 
 - **Tocar na página** esconde tudo e deixa só o texto. Tocar de novo traz a barra de cima e a de baixo.
-- Em cima: voltar, título, lápis e três pontinhos. Embaixo: só a barra de progresso e a página.
+- Em cima: voltar, título, lua, lápis e três pontinhos. Embaixo: só a barra de progresso e a página.
 - **Arrastar para a esquerda** avança a página. **Para a direita**, volta. A página acompanha o dedo. No laptop, há também setas nas laterais.
 - **Segurar uma frase** abre o painel de grifo, com cinco cores, Anotar e Tirar grifo, e ajuste do início e do fim, palavra por palavra. Funciona em EPUB e em PDF com texto.
 - **Segurar e arrastar** estica o grifo, palavra por palavra, já pintado na última cor usada. O painel só abre ao soltar e fica do lado oposto da frase. A cor entra na hora, antes de o servidor responder. As caixas coloridas são nossas (`motores.ts`): a CSS Highlight API não aparece no Safari com `user-select: none`. No PDF, cada caixa leva uma cópia tingida da página, sem `mix-blend-mode`, para a palavra nunca sumir embaixo da cor. No toque, um balão acima do dedo repete as palavras cobertas.
 - **Dois dedos** aproximam: no PDF, até 500%, com o ponto entre os dedos parado; no EPUB, mudam o tamanho da letra e o texto se reorganiza.
 - **Três pontinhos:** tamanho do texto, cor do fundo e cor da letra, com opções prontas e cor livre. Guardar a preferência por pessoa.
+- **Lua (Noite):** um toque troca a página para fundo `#17110B` e letra `#E2C49A`, cores quentes para ler no escuro, e o resto da tela acompanha. No PDF, a página é invertida e fica menos clara. Tocar de novo volta para as cores de antes. Escolher uma cor de fundo ou de letra desliga a Noite. Fica guardada com as preferências.
 - **Lápis:** anotação rápida, que vai para as anotações do livro com a página atual.
 - Funciona em pé e deitado. Com a tela deitada, o texto usa duas colunas.
 - Toque, arrasto e toque longo não podem se confundir. Valores já testados: 8 px de movimento cancela o toque longo, 60 px vira a página e o toque longo dispara em 450 ms.
@@ -243,13 +269,15 @@ Todas as tabelas com `id`, `user_id` e `created_at`, salvo indicação.
 | Tabela | Campos |
 |---|---|
 | `profiles` | `id` (igual ao de `auth.users`), nome, foto_path, preferencias_leitor (jsonb), pastas_fixas (jsonb), verificado_em, bio |
-| `membros` | o que os outros veem do perfil (nome, bio, foto_path, arroba, xp), escrito só por gatilho. `oculto` tira a pessoa da comunidade |
+| `membros` | o que os outros veem do perfil (nome, bio, foto_path, arroba, xp), escrito só por gatilho. `oculto` tira a pessoa da comunidade e `fundador` dá o selo Esfomeado |
 | `ganhos` | uma linha por ganho de XP (user_id, tipo `livro`, `releitura`, `dia` ou `post`, chave, alvo, pontos). Só o banco escreve; `membros.xp` é a soma |
+| `selos` | selo ganho por pessoa (user_id, selo, visto). Só o banco escreve; a pessoa só muda `visto` |
+| `eventos` | nome, como, acao, meta, de, ate, icone. Todos com conta leem; só o painel do Supabase escreve |
 | `vistas` | quem viu cada publicação, para contar o desempenho. Ninguém lê direto: `desempenho()` devolve só os totais, e só para quem publicou |
 | `posts` | texto, trecho, cópia de título, autor e capa do livro, imagem_path, link, privado, editado_em, resposta_a |
 | `curtidas` | post_id, user_id |
 | `folders` | nome |
-| `books` | folder_id (nulo), titulo, autor, genero, paginas (nulo), status, pagina_atual, posicao, progresso (0 a 100), nota (1 a 5, nulo), etiquetas (text[]), capa_path, capa_modelo, arquivo_path (nulo), formato, iniciado_em, concluido_em, relendo, apagado_em |
+| `books` | folder_id (nulo), titulo, autor, genero, paginas (nulo), status, pagina_atual, posicao, progresso (0 a 100), nota (1 a 5, nulo), etiquetas (text[]), capa_path, capa_modelo, arquivo_path (nulo), formato, iniciado_em, concluido_em, relendo, favorito_em, apagado_em |
 | `highlights` | book_id, texto, cor, posicao, pagina |
 | `notes` | book_id, highlight_id (nulo), texto, pagina |
 | `recommendations` | titulo, autor, motivo, capa_url, google_books_id, resposta (`quero`, `ja_li`, `nao_curti` ou nulo), respondida_em |
@@ -266,6 +294,7 @@ Todas as tabelas com `id`, `user_id` e `created_at`, salvo indicação.
 - Buckets **privados** para livros, capas, fotos e imagens das publicações, com caminho `{user_id}/...` e política pelo primeiro trecho do caminho. Acesso por URL assinada de curta duração.
 - Cadastro público **ligado** (decisão do Gabriel em 29/12/2026).
 - Publicação privada, com comentários, curtidas e imagem, só aparece para quem publicou: a regra está no banco (`private.pode_ver`), não na tela.
+- Do livro favorito, os outros recebem só título, autor e capa, pela função `favoritos()`. A tabela `books` continua fechada, e a capa só abre enquanto o livro for favorito (`private.capa_favorita`).
 - Link de publicação só com http ou https, e abre fora com `noopener noreferrer nofollow`.
 - Chave de serviço, chave da IA e chave privada de push só no servidor, nunca no código nem no navegador.
 - EPUB é conteúdo não confiável: bloquear scripts e recursos externos dentro do livro. O leitor remonta o texto só com marcações permitidas e sem atributos (`src/lib/leitura/epub.ts`).

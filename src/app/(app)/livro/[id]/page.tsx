@@ -9,7 +9,7 @@ import { abreNoLeitor, ehUuid, STATUS } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
 import { Confirmar } from "../../Confirmar";
 import { removerTrecho } from "../../livros-acoes";
-import { Anotar, MudarLeitura, Nota } from "./Interacoes";
+import { Anotar, Favoritar, MudarLeitura, Nota } from "./Interacoes";
 
 
 export default async function PaginaLivro({ params }: PageProps<"/livro/[id]">) {
@@ -27,7 +27,10 @@ export default async function PaginaLivro({ params }: PageProps<"/livro/[id]">) 
     <div className="secoes estreito">
       <header className="topo">
         <Botao href="/estante" variante="icone" aria-label="Voltar para a estante"><Icone nome="voltar" /></Botao>
-        <Botao href={`/livro/${id}/editar`} variante="icone" aria-label="Editar livro"><Icone nome="mais" /></Botao>
+        <div className="linha">
+          <Favoritar id={id} favorito={Boolean(livro.favorito_em)} />
+          <Botao href={`/livro/${id}/editar`} variante="icone" aria-label="Editar livro"><Icone nome="mais" /></Botao>
+        </div>
       </header>
       <div className="livro-cabeca">
         <Capa {...propsCapa(livro)} />

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/componentes/Avatar";
 import { Botao } from "@/componentes/Botao";
 import { Medalha } from "@/componentes/Elo";
+import { Pato } from "@/componentes/Selo";
 import { lerClassificacao, type Classificado } from "@/lib/comunidade/dados";
 import { lerElo, pontos } from "@/lib/elos";
 import { Atualizar } from "./Atualizar";
@@ -13,7 +14,7 @@ function Degrau({ p, lugar }: { p?: Classificado; lugar: number }) {
     <>
       {p ? <Avatar nome={p.nome} foto={p.foto} tamanho={lugar === 1 ? 88 : 68} /> : <span className="degrau-vago" style={{ width: lugar === 1 ? 88 : 68, height: lugar === 1 ? 88 : 68 }} />}
       <strong className="degrau-nome">{p ? (p.eu ? "Você" : p.nome) : "Lugar vago"}</strong>
-      {p && <span className="degrau-elo"><Medalha elo={lerElo(p.xp).elo} tamanho={18} nome />{lerElo(p.xp).elo.nome}</span>}
+      {p && <span className="degrau-elo"><Medalha elo={lerElo(p.xp).elo} tamanho={18} nome />{lerElo(p.xp).elo.nome}{p.fundador && <Pato tamanho={20} nome />}</span>}
       <span className="degrau-base"><span className="degrau-lugar">{p?.lugar ?? lugar}º</span>{p && <span>{pontos(p.xp)} XP</span>}</span>
     </>
   );
@@ -30,7 +31,7 @@ function Linha({ p }: { p: Classificado }) {
     <Link href={`/comunidade/perfil/${p.id}`} className={p.eu ? "classificado classificado-eu" : "classificado"} aria-current={p.eu ? "true" : undefined}>
       <span className="classificado-lugar">{p.lugar}º</span>
       <Avatar nome={p.nome} foto={p.foto} tamanho={44} />
-      <span className="classificado-nome"><strong>{p.nome}</strong><span className="secundario">{p.eu ? "Você" : `@${p.arroba}`}</span></span>
+      <span className="classificado-nome"><strong>{p.nome}{p.fundador && <Pato tamanho={20} nome />}</strong><span className="secundario">{p.eu ? "Você" : `@${p.arroba}`}</span></span>
       <span className="classificado-elo" style={{ background: elo.fundo }}><Medalha elo={elo} tamanho={18} /><span>{elo.nome}</span></span>
       <span className="classificado-xp"><strong>{pontos(p.xp)}</strong> XP</span>
     </Link>

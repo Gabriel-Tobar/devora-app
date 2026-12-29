@@ -19,6 +19,8 @@ test("nenhuma tela passa da largura, de 320 a 1920", async ({ page }) => {
   await page.getByRole("button", { name: "Salvar livro" }).click();
   await expect(page).toHaveURL(/\/livro\//);
   const livro = new URL(page.url()).pathname;
+  await page.getByRole("button", { name: "Favorito", exact: true }).click();
+  await expect(page.getByText("está nos seus favoritos")).toBeVisible();
   await page.goto("/comunidade");
   await page.getByRole("textbox", { name: "Nova publicação" }).fill(`Otorrinolaringologicamente${"o".repeat(120)}`);
   await page.getByRole("combobox").click();
@@ -44,6 +46,7 @@ test("nenhuma tela passa da largura, de 320 a 1920", async ({ page }) => {
       });
       if (sobra) falhas.push(`${rota} em ${width}: ${sobra}`);
       if (rota === "/" && [320, 768, 1280].includes(width)) await foto(page, `hoje-${width}`, true);
+      if (["/perfil", "/adicionar"].includes(rota) && [320, 768, 1920].includes(width)) await foto(page, `${rota.slice(1)}-${width}`, true);
       if (rota === "/classificacao" && [320, 768, 1024, 1920].includes(width)) await foto(page, `classificacao-${width}`);
       if (rota === "/comunidade" && [320, 768, 1024, 1280, 1920].includes(width)) await foto(page, `comunidade-${width}`);
     }

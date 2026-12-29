@@ -227,6 +227,16 @@ export async function relerLivro(id: string): Promise<Resposta> {
   return { ok: "Boa releitura! O livro voltou para o começo." };
 }
 
+/** O livro favorito aparece no perfil público, só com título, autor e capa. */
+export async function favoritar(id: string, sim: boolean): Promise<Resposta> {
+  if (!ehUuid(id)) return FALHOU;
+  const { supabase } = await exigirConta();
+  const { data, error } = await supabase.from("books").update({ favorito_em: sim ? new Date().toISOString() : null }).eq("id", id).select("titulo");
+  if (error || !data.length) return FALHOU;
+  revalidatePath("/", "layout");
+  return { ok: sim ? `${data[0].titulo} está nos seus favoritos e aparece no seu perfil.` : `${data[0].titulo} saiu dos favoritos.` };
+}
+
 export async function darNota(id: string, nota: number | null): Promise<Resposta> {
   if (nota !== null && ![1, 2, 3, 4, 5].includes(nota)) return FALHOU;
   const { supabase } = await exigirConta();

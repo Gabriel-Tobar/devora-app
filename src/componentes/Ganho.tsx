@@ -3,7 +3,9 @@
 import { useEffect } from "react";
 import { lerElo, pontos, type Elo } from "@/lib/elos";
 import { tocar } from "@/lib/som";
+import type { SeloNaTela } from "@/lib/selos";
 import { Icone } from "./Icones";
+import { DesenhoSelo } from "./Selo";
 import { useSumir } from "./useSumir";
 
 const MORDIDAS = [[41, 12.5, 7], [33, 5, 6.5], [46, 22, 5.5], [44, 4, 9]] as const;
@@ -46,6 +48,22 @@ export function CartaoGanho({ ganhou: { de, para, motivo }, aoAbrir, aoSumir }: 
           <span className="barra"><span style={{ width: `${agora.porcento}%`, "--antes": `${subiu ? 0 : antes.porcento}%` } as React.CSSProperties} /></span>
           <span className="ganho-pe"><span>{agora.proximo ? `Faltam ${pontos(agora.falta)} XP para ${agora.proximo.nome}` : "Último elo"}</span><Icone nome="avancar" tamanho={16} /></span>
         </span>
+      </button>
+      <button type="button" className="aviso-fechar" aria-label="Fechar aviso" onClick={fechar}><Icone nome="fechar" tamanho={16} /></button>
+    </div>
+  );
+}
+
+/** Aviso de selo novo: o selo cai como um carimbo. Tocar abre o selo. */
+export function CartaoSelo({ selo, aoVer, aoAbrir, aoSumir }: { selo: SeloNaTela; aoVer: (id: string) => void; aoAbrir: () => void; aoSumir: () => void }) {
+  const { saindo, fechar, segurar } = useSumir(9000, aoSumir);
+  useEffect(() => tocar("selo", 0.3), []); // junto com a batida da animação
+  useEffect(() => aoVer(selo.id), [aoVer, selo.id]);
+  return (
+    <div className={`ganho ganho-selo${saindo ? " saindo" : ""}`} {...segurar}>
+      <button type="button" className="ganho-abrir" aria-haspopup="dialog" aria-label={`Selo novo: ${selo.nome}. ${selo.como} Ver o selo`} onClick={aoAbrir}>
+        <span className="ganho-palco"><span className="ganho-onda" /><DesenhoSelo selo={selo} tamanho={84} /></span>
+        <span className="ganho-texto"><span>Selo novo</span><strong className="ganho-titulo">{selo.nome}</strong><span>{selo.como}</span></span>
       </button>
       <button type="button" className="aviso-fechar" aria-label="Fechar aviso" onClick={fechar}><Icone nome="fechar" tamanho={16} /></button>
     </div>

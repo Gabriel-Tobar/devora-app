@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import { Avatar } from "@/componentes/Avatar";
 import { Botao } from "@/componentes/Botao";
 import { Campo } from "@/componentes/Campo";
@@ -70,8 +71,8 @@ export function Compor({ livroInicial, grifo = null, respostaA, edicao, aoTermin
   const arroba = () => {
     const a = area.current!, i = a.selectionStart, antes = c.texto.slice(0, i), marca = antes && !/\s$/.test(antes) ? " @" : "@";
     if (c.texto.length + marca.length > TEXTO_MAXIMO) return;
-    mudar({ texto: antes + marca + c.texto.slice(i) });
-    requestAnimationFrame(() => { a.focus(); a.setSelectionRange(i + marca.length, i + marca.length); });
+    flushSync(() => mudar({ texto: antes + marca + c.texto.slice(i) }));
+    a.focus(); a.setSelectionRange(i + marca.length, i + marca.length);
   };
 
   const enviar = () => iniciar(async () => {

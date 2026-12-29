@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Botao } from "@/componentes/Botao";
-import type { Preferencias } from "@/lib/leitor";
+import { coresDe, type Preferencias } from "@/lib/leitor";
 import { ControlesLeitura } from "../ControlesLeitura";
 import { salvarPreferencias } from "./acoes";
 
@@ -10,12 +10,13 @@ export function AjustesLeitor({ inicial }: { inicial: Preferencias }) {
   const [p, setP] = useState(inicial);
   const [aviso, setAviso] = useState<{ erro?: string; ok?: string }>({});
   const [ocupado, iniciar] = useTransition();
+  const { fundo, letra } = coresDe(p);
   const mudar = (parte: Partial<Preferencias>) => { setP({ ...p, ...parte }); setAviso({}); };
 
   return (
     <section className="cartao pilha">
       <h2>Leitura</h2>
-      <p className="previa" style={{ background: p.fundo, color: p.letra, fontSize: p.tamanho }}>
+      <p className="previa" style={{ background: fundo, color: letra, fontSize: p.tamanho }}>
         Retórica dos namorados, dá-me uma comparação exata e poética para dizer o que foram aqueles olhos de Capitu.
       </p>
       <ControlesLeitura p={p} mudar={mudar} />

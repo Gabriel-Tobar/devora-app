@@ -9,3 +9,7 @@ export function ondeConseguir(titulo: string, autor: string) {
     ? { gratis: true, url: `https://www.gutenberg.org/ebooks/${gutenberg}` }
     : { gratis: false, url: `https://play.google.com/store/search?${new URLSearchParams({ q: `${titulo} ${autor}`.trim(), c: "books", hl: "pt_BR", gl: "BR" })}` };
 }
+
+/** Clássicos do nosso catálogo que dá para baixar de graça em português. */
+export const GRATIS = CATALOGO.flatMap((c) => (c.gutenberg ? { titulo: c.titulo, autor: c.autor, url: `https://www.gutenberg.org/ebooks/${c.gutenberg}` } : []));
+export type Gratis = (typeof GRATIS)[number];

@@ -7,7 +7,7 @@ import { AbrindoLivro } from "@/componentes/AbrindoLivro";
 import { Botao } from "@/componentes/Botao";
 import { AreaTexto } from "@/componentes/Campo";
 import { Icone } from "@/componentes/Icones";
-import { contraste, PARA_GRIFAR, TAMANHO, type Preferencias } from "@/lib/leitor";
+import { contraste, coresDe, PARA_GRIFAR, TAMANHO, type Preferencias } from "@/lib/leitor";
 import { escreverTrecho, type Trecho } from "@/lib/leitura/conta";
 import { abrirEpub } from "@/lib/leitura/epub";
 import { MotorEpub, MotorPdf, type MotorComTexto, type GrifoNaTela, type Vista } from "@/lib/leitura/motores";
@@ -334,16 +334,25 @@ export function Leitor(props: Props) {
     return r;
   }, {});
 
+  // A barra do celular acompanha: no escuro, uma faixa clara no alto ofusca.
+  const { fundo, letra } = coresDe(p);
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]'), antes = meta?.content;
+    if (meta) meta.content = fundo;
+    return () => { if (meta && antes) meta.content = antes; };
+  }, [fundo]);
+
   // Letra clara some em cima de cor pastel cheia: aí o grifo fica translúcido.
-  const letraClara = contraste(p.letra, "#000000") > contraste(p.letra, "#FFFFFF");
+  const letraClara = contraste(letra, "#000000") > contraste(letra, "#FFFFFF");
   const visiveis = barras || painel !== null || Boolean(erro);
   const fechar = <Botao variante="icone" aria-label="Fechar" onClick={() => setPainel(null)}><Icone nome="fechar" /></Botao>;
 
   return (
-    <div className={`leitor sem-menu${epub ? "" : " leitor-pdf"}${zoom > 1 ? " com-zoom" : ""}`} style={{ background: p.fundo, color: p.letra, "--marca": letraClara ? 0.42 : 1 } as React.CSSProperties}>
+    <div className={`leitor sem-menu${epub ? "" : " leitor-pdf"}${zoom > 1 ? " com-zoom" : ""}${p.noite ? " leitor-noite" : ""}`} style={{ background: fundo, color: letra, "--marca": letraClara ? 0.42 : 1 } as React.CSSProperties}>
       <header className="leitor-topo" inert={!visiveis}>
         <Botao variante="icone" aria-label="Voltar para o livro" onClick={() => router.push(`/livro/${id}`)}><Icone nome="voltar" /></Botao>
         <h1>{titulo}</h1>
+        <Botao variante="icone" aria-label="Noite" aria-pressed={p.noite} onClick={() => mudar({ noite: !p.noite })}><Icone nome="lua" cheio={p.noite} /></Botao>
         <Botao variante="icone" aria-label="Anotar" disabled={!vista} onClick={() => setPainel({ nome: "nota" })}><Icone nome="lapis" /></Botao>
         <Botao variante="icone" aria-label="Ajustes" onClick={() => setPainel({ nome: "ajustes" })}><Icone nome="mais" /></Botao>
       </header>

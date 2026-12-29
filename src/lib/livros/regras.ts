@@ -57,7 +57,7 @@ export const tituloDoNome = (nome: string) =>
   nome.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
 
 /** Etiquetas que já vêm prontas. As que a pessoa cria passam a aparecer junto. */
-export const ETIQUETAS_PRONTAS = ["Devorar", "Devorados", "Favorito", "Reler", "Emprestado"];
+export const ETIQUETAS_PRONTAS = ["Devorar", "Devorados", "Reler", "Emprestado"];
 const chave = (e: string) => e.trim().toLocaleLowerCase("pt-BR");
 
 /** Junta listas sem repetir, ignorando maiúsculas e espaços. */
