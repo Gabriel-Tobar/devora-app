@@ -1,5 +1,10 @@
-// Mordômetro: o XP de cada livro devorado e os elos. Os pontos são contados no banco (tabela devoracoes).
-export const XP_POR_LIVRO = 100;
+// Mordômetro: quanto vale cada coisa e os elos. Quem conta é o banco (tabela ganhos, só por gatilho).
+export const XP = { livro: 50, releitura: 50, dia: 25, post: 5 } as const;
+export type TipoDeGanho = keyof typeof XP;
+/** Limites que o banco aplica. Ficam aqui para a tela explicar. */
+export const POSTS_POR_DIA = 5, DIAS_PARA_RELER = 7;
+export type Ganho = { id: string; tipo: TipoDeGanho };
+export const MOTIVOS: Record<TipoDeGanho, string> = { livro: "Livro devorado", releitura: "Livro relido", dia: "Primeira visita do dia", post: "Publicação na comunidade" };
 
 /** `cor` pinta a medalha; `fundo` fica atrás do nome, sempre com letra escura. */
 export const ELOS = [
@@ -12,12 +17,17 @@ export const ELOS = [
 ] as const;
 export type Elo = (typeof ELOS)[number];
 
+export const pontos = (n: number) => n.toLocaleString("pt-BR");
+export const emLivros = (xp: number) => { const n = Math.ceil(xp / XP.livro); return n === 1 ? "1 livro" : `${n} livros`; };
+
 /** Onde a pessoa está: elo, quanto já andou dentro dele e o que falta para o próximo. */
 export function lerElo(xp: number) {
   const total = Math.max(0, Math.floor(xp) || 0);
   const indice = ELOS.findLastIndex((e) => total >= e.de);
   const elo = ELOS[indice], proximo: Elo | undefined = ELOS[indice + 1];
   const dentro = total - elo.de, meta = proximo ? proximo.de - elo.de : 0;
-  const falta = proximo ? proximo.de - total : 0;
-  return { total, indice, elo, proximo, dentro, meta, falta, livros: Math.ceil(falta / XP_POR_LIVRO), porcento: proximo ? (dentro / meta) * 100 : 100 };
+  return { total, indice, elo, proximo, dentro, meta, falta: proximo ? proximo.de - total : 0, porcento: proximo ? (dentro / meta) * 100 : 100 };
 }
+
+/** Lugar de cada um em uma lista já em ordem de XP. Quem empata divide o lugar. */
+export const lugares = (xps: number[]) => xps.map((xp) => xps.indexOf(xp) + 1);

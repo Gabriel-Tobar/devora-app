@@ -1,8 +1,11 @@
 "use client";
 
-import { useId, useState } from "react";
-import { ELOS, lerElo, XP_POR_LIVRO, type Elo as TipoElo } from "@/lib/elos";
+import { useId, useState, useSyncExternalStore } from "react";
+import { DIAS_PARA_RELER, ELOS, emLivros, lerElo, pontos, POSTS_POR_DIA, XP, type Elo as TipoElo } from "@/lib/elos";
+import { ligarSom, ouvirSom, somLigado, tocar } from "@/lib/som";
 import { Barra } from "./Barra";
+import { Botao } from "./Botao";
+import { Icone } from "./Icones";
 import { Janela } from "./Janela";
 
 /** Medalha mordida. A cor muda com o elo. */
@@ -24,13 +27,23 @@ export function Medalha({ elo, tamanho = 20, nome = false }: { elo: TipoElo; tam
   );
 }
 
-const pontos = (n: number) => n.toLocaleString("pt-BR");
-export const fraseDoElo = (xp: number) => {
-  const e = lerElo(xp);
-  return e.proximo ? `Faltam ${pontos(e.falta)} XP para ${e.proximo.nome}` : "Você chegou ao último elo";
-};
+const COMO: [number, string, string][] = [
+  [XP.livro, "Devorar um livro", "Toque em “Já terminei” na página dele. Marcar “Já li” em uma dica não conta."],
+  [XP.releitura, "Reler um livro", `Toque em “Ler de novo” e termine outra vez. O mesmo título volta a contar depois de ${DIAS_PARA_RELER} dias.`],
+  [XP.dia, "Entrar na Devora", "Uma vez por dia, só de abrir."],
+  [XP.post, "Publicar na comunidade", `Até ${POSTS_POR_DIA} por dia. Publicação privada ou excluída não conta.`],
+];
 
-function Mordometro({ xp, dono, aoFechar }: { xp: number; dono?: string; aoFechar: () => void }) {
+function BotaoSom() {
+  const ligado = useSyncExternalStore(ouvirSom, somLigado, () => true);
+  return (
+    <Botao variante="icone" aria-label="Som dos avisos" aria-pressed={ligado} onClick={() => { ligarSom(!ligado); if (!ligado) tocar("xp"); }}>
+      <Icone nome={ligado ? "som" : "mudo"} />
+    </Botao>
+  );
+}
+
+export function Mordometro({ xp, dono, aoFechar }: { xp: number; dono?: string; aoFechar: () => void }) {
   const e = lerElo(xp);
   return (
     <Janela titulo="Mordômetro" aoFechar={aoFechar} className="janela-elos">
@@ -43,16 +56,13 @@ function Mordometro({ xp, dono, aoFechar }: { xp: number; dono?: string; aoFecha
         </div>
         <div className="elo-barra" style={{ "--cor": e.elo.cor } as React.CSSProperties}>
           <Barra valor={e.porcento} rotulo={`Caminho até ${e.proximo?.nome ?? "o fim"}`} />
-          <p>{e.proximo ? <><span>{pontos(e.dentro)} de {pontos(e.meta)} XP</span><span>{e.livros === 1 ? "falta 1 livro" : `faltam ${e.livros} livros`} para {e.proximo.nome}</span></> : <span>Último elo. Não sobrou nem migalha.</span>}</p>
+          <p>{e.proximo ? <><span>{pontos(e.dentro)} de {pontos(e.meta)} XP</span><span>faltam {pontos(e.falta)} para {e.proximo.nome}</span></> : <span>Último elo. Não sobrou nem migalha.</span>}</p>
         </div>
       </section>
       <section className="pilha elo-como">
         <h3>Como ganhar XP</h3>
         <ul>
-          <li>Cada livro devorado até o fim vale <strong>{XP_POR_LIVRO} XP</strong>.</li>
-          <li>O mesmo livro conta uma vez só. Marcar “Já li” em uma dica não dá pontos.</li>
-          <li>Se o livro voltar para a leitura, os pontos dele esperam você terminar de novo.</li>
-          <li>Tirar um livro terminado da estante não tira os pontos.</li>
+          {COMO.map(([n, o, como]) => <li key={o}><span className="elo-vale">+{n}</span><span><strong>{o}</strong><span className="secundario">{como}</span></span></li>)}
         </ul>
       </section>
       <section className="pilha">
@@ -61,13 +71,17 @@ function Mordometro({ xp, dono, aoFechar }: { xp: number; dono?: string; aoFecha
           {ELOS.map((o, i) => (
             <li key={o.nome} className={i === e.indice ? "elo-atual" : i > e.indice ? "elo-longe" : undefined} aria-current={i === e.indice ? "true" : undefined}>
               <Medalha elo={o} tamanho={36} />
-              <span><strong>{o.nome}</strong><span className="secundario">{o.de ? `a partir de ${pontos(o.de)} XP, ${o.de / XP_POR_LIVRO} ${o.de === XP_POR_LIVRO ? "livro" : "livros"}` : "todo mundo começa aqui"}</span></span>
+              <span><strong>{o.nome}</strong><span className="secundario">{o.de ? `a partir de ${pontos(o.de)} XP, o mesmo que ${emLivros(o.de)}` : "todo mundo começa aqui"}</span></span>
               {i === e.indice && <span className="elo-aqui">{dono ? "Está aqui" : "Você"}</span>}
               {i < e.indice && <span className="secundario">Feito</span>}
             </li>
           ))}
         </ol>
       </section>
+      <footer className="janela-pe">
+        <Botao href="/classificacao" onClick={aoFechar}><Icone nome="classificacao" tamanho={20} />Ver classificação</Botao>
+        <BotaoSom />
+      </footer>
     </Janela>
   );
 }
@@ -101,7 +115,7 @@ export function CartaoElo({ xp }: { xp: number }) {
         <span className="cartao-elo-xp"><strong>{pontos(e.total)}</strong> XP</span>
         <span className="elo-barra" style={{ "--cor": e.elo.cor } as React.CSSProperties}>
           <Barra valor={e.porcento} rotulo={`Caminho até ${e.proximo?.nome ?? "o fim"}`} />
-          <span className="secundario">{fraseDoElo(xp)}{e.proximo && (e.livros === 1 ? ": 1 livro" : `: ${e.livros} livros`)}</span>
+          <span className="secundario">{e.proximo ? `Faltam ${pontos(e.falta)} XP para ${e.proximo.nome}` : "Você chegou ao último elo"}</span>
         </span>
       </button>
       {aberto && <Mordometro xp={xp} aoFechar={() => setAberto(false)} />}

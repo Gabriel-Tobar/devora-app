@@ -67,6 +67,7 @@ test("pasta, EPUB, conferir, livro, nota, anotação e apagar", async ({ page })
   await page.getByRole("button", { name: "Já terminei" }).click();
   await expect(page.getByText("Página 256 de 256")).toBeVisible();
   await expect(page.getByRole("button", { name: "Já terminei" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ler de novo" })).toBeVisible();
 
   await page.getByRole("link", { name: "Editar livro" }).click();
   await page.getByLabel("Título").fill("Dom Casmurro, edição nova");
@@ -117,7 +118,7 @@ test("foto de perfil e ajustes de leitura ficam salvos", async ({ page }) => {
   await page.goto("/perfil");
   await page.locator('input[type="file"]').setInputFiles({ name: "eu.png", mimeType: "image/png", buffer: PNG });
   await expect(page.getByText("Foto atualizada.")).toBeVisible();
-  await expect(page.locator(".conteudo .avatar img")).toBeVisible();
+  await expect(page.locator(".conteudo .pilha .avatar img")).toBeVisible();
   await page.getByRole("button", { name: "Tirar foto" }).click();
   await expect(page.getByText("Foto removida.")).toBeVisible();
 

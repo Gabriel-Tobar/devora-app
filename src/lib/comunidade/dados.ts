@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { comoModelo, type ModeloCapa } from "@/componentes/Capa";
-import { assinar } from "@/lib/livros/dados";
+import { ELOS, lerElo, lugares } from "@/lib/elos";
+import { assinar, buscarPerfil } from "@/lib/livros/dados";
 import { exigirConta } from "@/lib/supabase/servidor";
 import type { Membro, PostDoFeed } from "@/lib/supabase/tipos";
 import { arrobasEm, haQuanto, nomePublico, POR_PAGINA, simples } from "./regras";
@@ -71,6 +72,26 @@ export const listarPessoas = cache(async (limite = 500) => {
   if (error) throw new Error("Não foi possível carregar os perfis.");
   return naTela(data, id);
 });
+
+export type Classificado = Pessoa & { lugar: number };
+
+/** Pessoas por XP, na comunidade toda ou só no elo de quem está vendo, com o lugar da pessoa nas duas. */
+export async function lerClassificacao(soMeuElo: boolean, limite: number) {
+  const [{ supabase, id }, perfil] = await Promise.all([exigirConta(), buscarPerfil()]);
+  const { indice } = lerElo(perfil.xp), acimaDoElo = ELOS[indice + 1]?.de ?? 2 ** 31 - 1;
+  const naFrente = () => supabase.from("membros").select("id", { count: "exact", head: true }).gt("xp", perfil.xp);
+  const todos = supabase.from("membros").select("*", { count: "exact" });
+  const [{ data, count, error }, geral, elo, eu] = await Promise.all([
+    (soMeuElo ? todos.gte("xp", ELOS[indice].de).lt("xp", acimaDoElo) : todos).order("xp", { ascending: false }).order("created_at").limit(limite),
+    naFrente(), naFrente().lt("xp", acimaDoElo), supabase.from("membros").select("*").eq("id", id).single()]);
+  const falha = error ?? geral.error ?? elo.error ?? eu.error;
+  if (falha || !data || !eu.data) throw new Error("Não foi possível carregar a classificação.", { cause: falha });
+  const [pessoas, [minha]] = await Promise.all([naTela(data, id), naTela([eu.data], id)]), ordem = lugares(pessoas.map((p) => p.xp));
+  return {
+    lista: pessoas.map((p, i): Classificado => ({ ...p, lugar: ordem[i] })), total: count ?? pessoas.length, eu: minha,
+    meuLugar: { geral: (geral.count ?? 0) + 1, elo: (elo.count ?? 0) + 1 },
+  };
+}
 
 export async function buscarPessoas(busca: string) {
   const b = simples(busca);

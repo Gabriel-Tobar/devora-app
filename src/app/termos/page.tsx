@@ -20,15 +20,16 @@ const PARTES: { id: string; nome: string; perguntas: Pergunta[] }[] = [
   },
   {
     id: "privacidade", nome: "Privacidade", perguntas: [
-      { p: "O que as outras pessoas veem?", r: <><p>Quem tem conta na Devora vê:</p><ul><li>seu nome, seu @, sua foto e sua bio;</li><li>seu elo e seus pontos no Mordômetro;</li><li>o que você publica, comenta e curte na comunidade, com a capa do livro que você marcar.</li></ul></> },
+      { p: "O que as outras pessoas veem?", r: <><p>Quem tem conta na Devora vê:</p><ul><li>seu nome, seu @, sua foto e sua bio;</li><li>seu elo, seus pontos no Mordômetro e seu lugar na classificação;</li><li>o que você publica, comenta e curte na comunidade, com a capa do livro que você marcar.</li></ul></> },
       { p: "O que fica só comigo?", r: <p>Seu e-mail, seus arquivos, sua estante, as pastas, os grifos, as anotações, as notas e o progresso da leitura. Um grifo só aparece para os outros se você escolher compartilhar. Uma publicação marcada como “só você vê” também não aparece para mais ninguém.</p> },
+      { p: "Quem publica fica sabendo que eu vi?", r: <p>Não. Quem publica vê só totais, como quantas pessoas viram, quantas curtiram e quantas comentaram. Para somar, a Devora guarda que a sua conta viu a publicação, e isso não aparece para ninguém. Curtidas e comentários continuam como antes: o comentário tem o seu nome.</p> },
       { p: "Alguém da Devora consegue ver meus dados?", r: <p>Quem cuida do projeto tem acesso técnico ao banco de dados, para manter tudo funcionando e resolver problemas. Esse acesso não é usado para outra coisa.</p> },
       { p: "Vocês vendem dados ou mostram anúncios?", r: <p>Não. Seus dados não são vendidos nem usados em propaganda, e a Devora não usa ferramentas de rastreamento.</p> },
     ],
   },
   {
     id: "dados", nome: "Seus dados", perguntas: [
-      { p: "Quais dados a Devora guarda?", r: <ul><li>nome, e-mail e senha (a senha fica embaralhada, ninguém consegue ler);</li><li>foto e bio, se você colocar;</li><li>os livros que você adiciona, com capas, pastas, grifos, anotações, notas e progresso;</li><li>o que você faz na comunidade;</li><li>seus ajustes de leitura e as respostas às dicas de livros.</li></ul> },
+      { p: "Quais dados a Devora guarda?", r: <ul><li>nome, e-mail e senha (a senha fica embaralhada, ninguém consegue ler);</li><li>foto e bio, se você colocar;</li><li>os livros que você adiciona, com capas, pastas, grifos, anotações, notas e progresso;</li><li>o que você publica, comenta e curte na comunidade, e quais publicações já apareceram para você;</li><li>seus pontos e de onde vieram: livro terminado, publicação ou visita do dia;</li><li>seus ajustes de leitura e as respostas às dicas de livros.</li></ul> },
       { p: "Para que eles servem?", r: <p>Para o app funcionar: abrir sua conta, mostrar sua estante em qualquer aparelho, lembrar a página em que você parou e montar a comunidade.</p> },
       { p: "Onde eles ficam?", r: <p>O banco de dados e os arquivos ficam no Supabase, em servidores em São Paulo. O site é hospedado na Vercel, que registra dados técnicos de acesso, como o endereço IP. As duas empresas só guardam e transmitem os dados para a Devora funcionar.</p> },
       { p: "A Devora usa cookies?", r: <p>Só o que mantém você dentro da conta. Nenhum cookie de propaganda.</p> },

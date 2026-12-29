@@ -36,7 +36,7 @@ describe("arquivo", () => {
 describe("status e progresso", () => {
   const l = { status: "fila", iniciado_em: null, progresso: 0, pagina_atual: 0 } as const;
   it("terminar leva a 100% e à última página", () =>
-    expect(aoMudarStatus(l, "devorado", 256, "hoje")).toEqual({ iniciado_em: "hoje", concluido_em: "hoje", progresso: 100, pagina_atual: 256 }));
+    expect(aoMudarStatus(l, "devorado", 256, "hoje")).toEqual({ iniciado_em: "hoje", concluido_em: "hoje", progresso: 100, pagina_atual: 256, relendo: false }));
   it("reler recomeça do zero", () =>
     expect(aoMudarStatus({ ...l, status: "devorado", progresso: 100, pagina_atual: 256, iniciado_em: "ontem" }, "devorando", 256, "hoje"))
       .toEqual({ concluido_em: null, progresso: 0, pagina_atual: 0, posicao: null, iniciado_em: "hoje" }));

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Avatar } from "@/componentes/Avatar";
 import { Botao } from "@/componentes/Botao";
 import { Capa } from "@/componentes/Capa";
@@ -13,6 +13,8 @@ import type { PostNaTela } from "@/lib/comunidade/dados";
 import { linkCurto, plural, separar } from "@/lib/comunidade/regras";
 import { apagarPost, curtir, mudarPrivado } from "./acoes";
 import { Compor } from "./Compor";
+import { Desempenho } from "./Desempenho";
+import { useVista } from "./vistas";
 
 const FORA = { target: "_blank", rel: "noopener noreferrer nofollow" };
 
@@ -30,6 +32,9 @@ export function Publicacao({ post, aberta = false, aoApagar, aoMudar }: Props) {
   const [vista, setVista] = useState({ curti: post.curti, curtidas: post.curtidas });
   const [base, setBase] = useState(post);
   const [modo, setModo] = useState<"ver" | "editar" | "excluir">("ver");
+  const [numeros, setNumeros] = useState(false);
+  const caixa = useRef<HTMLElement>(null);
+  useVista(caixa, post.id, !post.meu, aberta);
   const [erro, setErro] = useState<string>();
   const [curtindo, iniciarCurtida] = useTransition();
   const [ocupado, iniciar] = useTransition();
@@ -62,7 +67,7 @@ export function Publicacao({ post, aberta = false, aoApagar, aoMudar }: Props) {
 
   const perfil = `/comunidade/perfil/${post.autor.id}`, endereco = `/comunidade/${post.id}`, l = post.livro;
   return (
-    <article className={aberta ? "cartao post post-aberto" : "cartao post"} aria-label={`Publicação de ${post.autor.nome}`} aria-busy={ocupado}>
+    <article ref={caixa} className={aberta ? "cartao post post-aberto" : "cartao post"} aria-label={`Publicação de ${post.autor.nome}`} aria-busy={ocupado}>
       <Link href={perfil} className="post-foto" aria-hidden="true" tabIndex={-1}><Avatar nome={post.autor.nome} foto={post.autor.foto} tamanho={44} /></Link>
       <header className="post-topo">
         <div className="post-quem">
@@ -73,11 +78,13 @@ export function Publicacao({ post, aberta = false, aoApagar, aoMudar }: Props) {
         </div>
         {post.meu && modo === "ver" && (
           <MenuPontos rotulo="Opções da publicação" itens={[
+            { nome: "Ver desempenho", icone: "dados", aoEscolher: () => setNumeros(true) },
             { nome: "Editar", icone: "lapis", aoEscolher: () => { setErro(undefined); setModo("editar"); } },
             { nome: post.privado ? "Deixar todo mundo ver" : "Deixar só para mim", icone: post.privado ? "olho" : "cadeado", aoEscolher: esconder },
             { nome: "Excluir", icone: "lixeira", aoEscolher: () => { setErro(undefined); setModo("excluir"); } },
           ]} />
         )}
+        {numeros && <Desempenho post={post} aoFechar={() => setNumeros(false)} />}
       </header>
       {modo === "editar" ? (
         <div className="post-corpo"><Compor edicao={post} aoTerminar={(salvou, novo) => { setModo("ver"); if (novo) aoMudar?.(novo); if (salvou) recado({ texto: "Alterações salvas." }); }} /></div>

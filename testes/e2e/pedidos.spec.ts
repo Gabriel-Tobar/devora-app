@@ -1,4 +1,5 @@
 import { expect, test, webkit, type Page } from "@playwright/test";
+import { emLivros, lerElo, pontos, XP } from "../../src/lib/elos";
 import { abrirConta, conta, epub, foto, limpar, marcado, minhaConta, pdf, PNG } from "./apoio";
 
 test.describe.configure({ mode: "serial" });
@@ -63,8 +64,8 @@ test("cores no toque: branco no laranja e nunca branco no branco, também no iPh
   await page.getByRole("button", { name: "Entrar" }).tap();
   await expect(page.getByRole("heading", { name: "Na fila" })).toBeVisible();
   await vigiar(page);
-  for (const nome of ["Estante", "Comunidade", "Perfil", "Hoje"]) {
-    await page.locator(".menu").getByRole("link", { name: nome }).tap();
+  for (const nome of ["Estante", "Comunidade", "Classificação", "Perfil", "Hoje"]) {
+    await page.locator(nome === "Perfil" ? ".topo-conta" : ".menu").getByRole("link", { name: nome }).tap();
     await expect(page.getByRole("heading", { level: 1, name: nome })).toBeAttached();
     await page.waitForTimeout(500);
   }
@@ -75,7 +76,7 @@ test("cores no toque: branco no laranja e nunca branco no branco, também no iPh
 test("logo em todas as seções, aba só com DEVORA e créditos", async ({ page }) => {
   await abrirConta(page, minhaConta());
   const laptop = test.info().project.name === "laptop";
-  for (const rota of ["/", "/estante", "/adicionar", "/comunidade", "/perfil", "/configuracoes", "/estante/todos"]) {
+  for (const rota of ["/", "/estante", "/adicionar", "/comunidade", "/classificacao", "/perfil", "/configuracoes", "/estante/todos"]) {
     await page.goto(rota);
     await expect(page.locator(laptop ? ".menu-logo .logo" : ".topo-app .logo")).toBeVisible();
     await expect(page).toHaveTitle("DEVORA");
@@ -116,35 +117,96 @@ test("completar os primeiros passos tira a lista de Hoje para sempre", async ({ 
   await expect(page.getByRole("heading", { name: "Primeiros passos" })).toHaveCount(0);
 });
 
-test("terminar um livro dá 100 XP e muda o elo", async ({ page }) => {
+test("terminar um livro dá 50 XP: aviso no canto, Mordômetro e classificação", async ({ page }) => {
   await abrirConta(page, minhaConta());
-  const cartao = page.locator(".cartao-elo");
-  await expect(cartao).toContainText("Bronze");
-  await expect(cartao).toContainText("Faltam 100 XP para Prata: 1 livro");
+  const cartao = page.locator(".cartao-elo"), xp = async () => Number((await cartao.locator(".cartao-elo-xp strong").innerText()).replace(".", ""));
+  const base = await xp(), agora = lerElo(base + XP.livro), subiu = agora.indice > lerElo(base).indice;
+  await expect(cartao).toContainText(`Faltam ${pontos(lerElo(base).falta)} XP`);
   await page.goto("/adicionar");
   await page.locator('input[type="file"]').setInputFiles({ name: "iracema.pdf", mimeType: "application/pdf", buffer: pdf() });
   await page.getByLabel("Gênero").fill("Romance");
   await page.getByRole("button", { name: "Salvar livro" }).click();
+  await expect(page).toHaveURL(/\/livro\//);
+  const livro = page.url();
   await page.getByRole("button", { name: "Já terminei" }).click();
-  await expect(page.getByText("+100 XP")).toBeVisible();
-  await page.goto("/");
-  await expect(cartao).toContainText("Prata");
-  await foto(page, "hoje-elo", true);
 
-  // A janela abre na mesma tela, com o sistema inteiro, e o foco volta ao fechar.
+  // O aviso fica no canto de baixo, à direita, e leva ao Mordômetro.
+  const aviso = page.locator(".ganho");
+  await expect(aviso).toContainText("+50 XP");
+  if (subiu) await expect(aviso).toContainText(`Você chegou a ${agora.elo.nome}`);
+  await page.waitForTimeout(900); // a entrada do cartão; os raios de quem sobe de elo giram sem parar
+  const c = (await aviso.boundingBox())!, { width, height } = page.viewportSize()!;
+  expect(width - c.x - c.width).toBeLessThanOrEqual(30);
+  expect(c.y).toBeGreaterThan(height / 2);
+  await foto(page, "ganho");
+  await aviso.getByRole("button", { name: /Ver o Mordômetro/ }).click();
+  const janela = page.getByRole("dialog", { name: "Mordômetro" });
+  await expect(aviso).toHaveCount(0);
+  await expect(janela).toContainText(`${pontos(base + 50)} XP`);
+  await expect(janela.locator(".elo-vale")).toHaveText(["+50", "+50", "+25", "+5"]);
+  await expect(janela.locator(".elos li").nth(1)).toContainText(emLivros(100));
+  await janela.getByRole("link", { name: "Ver classificação" }).click();
+  await expect(page).toHaveURL("/classificacao");
+  await expect(janela).toHaveCount(0);
+
+  const lugar = page.getByRole("region", { name: "Seu lugar" });
+  await expect(lugar).toContainText(`${pontos(base + 50)} XP`);
+  await page.getByRole("button", { name: "Atualizar a classificação" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Atualizada às" })).toBeVisible();
+  await foto(page, "classificacao", true);
+  await page.getByRole("navigation", { name: "Qual classificação" }).getByRole("link", { name: `Elo ${agora.elo.nome}` }).click();
+  await expect(page).toHaveURL("/classificacao?ver=elo");
+  await expect(page.locator('.abas [aria-current="page"]')).toHaveText(`Elo ${agora.elo.nome}`);
+
+  // Reler guarda o XP da primeira leitura. O mesmo livro só conta de novo depois de sete dias.
+  await page.goto(livro);
+  await page.getByRole("button", { name: "Ler de novo" }).click();
+  await expect(page.getByText("Boa releitura!")).toBeVisible();
+  await page.getByRole("button", { name: "Já terminei" }).click();
+  await expect(page.getByText("há menos de 7 dias")).toBeVisible();
+  await page.goto("/");
+  await expect(cartao).toContainText(agora.elo.nome);
+  expect(await xp()).toBe(base + 50);
+  await foto(page, "hoje-elo", true);
+});
+
+test("Mordômetro abre na mesma tela, e o foco volta ao fechar", async ({ page }) => {
+  await abrirConta(page, minhaConta());
   await page.goto("/perfil");
-  const etiqueta = page.getByRole("button", { name: /Elo Prata/ });
+  const etiqueta = page.getByRole("button", { name: /^Elo .+, ver o Mordômetro/ });
   await etiqueta.click();
   const janela = page.getByRole("dialog", { name: "Mordômetro" });
-  await expect(janela).toContainText("0 de 200 XP");
   await expect(janela.locator(".elos li")).toHaveText([/Bronze/, /Prata/, /Ouro/, /Platina/, /Diamante/, /Devorador/]);
-  await expect(janela.locator("[aria-current]")).toContainText("Prata");
+  await expect(janela.locator("[aria-current]")).toHaveCount(1);
+  const som = janela.getByRole("button", { name: "Som dos avisos" });
+  await expect(som).toHaveAttribute("aria-pressed", "true");
+  await som.click();
+  await expect(som).toHaveAttribute("aria-pressed", "false");
+  expect(await page.evaluate(() => localStorage.getItem("som"))).toBe("nao");
+  await som.click();
+  await expect(som).toHaveAttribute("aria-pressed", "true");
   await page.waitForTimeout(350);
   await foto(page, "mordometro");
   await page.keyboard.press("Escape");
   await expect(janela).toHaveCount(0);
   await expect(etiqueta).toBeFocused();
   await expect(page).toHaveURL("/perfil");
+});
+
+test("Hoje sem leitura mostra a estante com os livros da fila", async ({ page }) => {
+  await abrirConta(page, minhaConta());
+  await expect(page.locator(".prateleira .cena-vaga")).toBeVisible();
+  await expect(page.locator(".prateleira a")).toHaveCount(0);
+  await foto(page, "hoje-vazia", true);
+  await page.goto("/adicionar");
+  await page.locator('input[type="file"]').setInputFiles({ name: "x.epub", mimeType: "application/epub+zip", buffer: epub() });
+  await page.getByRole("button", { name: "Salvar livro" }).click();
+  await expect(page).toHaveURL(/\/livro\//);
+  await page.goto("/");
+  await expect(page.locator(".prateleira .cena-vaga")).toHaveCount(0);
+  await foto(page, "hoje-fila", true);
+  await page.locator(".prateleira").getByRole("link", { name: "Abrir Dom Casmurro" }).click();
+  await expect(page).toHaveURL(/\/livro\//);
 });
 
 test("estante: três pontos editam, mudam de pasta, excluem e desfazem", async ({ page }) => {

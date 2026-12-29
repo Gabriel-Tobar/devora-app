@@ -17,7 +17,7 @@ const ABAS: Aba[] = [
   { rota: "/estante", nome: "Estante", icone: "estante", filhas: "/livro" },
   { rota: "/adicionar", nome: "Adicionar", icone: "adicionar" },
   { rota: "/comunidade", nome: "Comunidade", icone: "comunidade" },
-  { rota: "/perfil", nome: "Perfil", icone: "perfil" },
+  { rota: "/classificacao", nome: "Classificação", icone: "classificacao" },
 ];
 
 /** Embaixo e só com ícones no celular e no tablet; aberta na lateral no laptop. */
@@ -30,7 +30,8 @@ export function Menu({ nome, foto, xp }: { nome: string; foto: string | null; xp
   const ativa = (a: Aba) => (a.rota === "/" ? caminho === "/" : dentro(a.rota) || (a.filhas ? dentro(a.filhas) : false));
 
   const item = (a: Aba, className = "") => (
-    <Botao key={a.rota} href={a.rota} prefetch variante="icone"
+    // A classificação muda a toda hora: não vale guardar a tela pronta.
+    <Botao key={a.rota} href={a.rota} prefetch={a.rota === "/classificacao" ? null : true} variante="icone"
       onClick={(e: React.MouseEvent) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) setIndo({ de: atual, para: a.rota }); }} className={className} aria-label={a.nome}
       aria-current={ativa(a) ? "page" : undefined}>
       <Icone nome={a.icone} />
@@ -44,8 +45,10 @@ export function Menu({ nome, foto, xp }: { nome: string; foto: string | null; xp
       {ABAS.map((a) => item(a))}
       <div className="menu-pe so-laptop">
         {item({ rota: "/configuracoes", nome: "Configurações", icone: "configuracoes" })}
-        <Link href="/perfil" className="menu-conta">
-          <Avatar nome={nome} foto={foto} tamanho={40} /><span className="menu-conta-nome">{nome}</span><Medalha elo={lerElo(xp).elo} tamanho={22} nome />
+        <Link href="/perfil" className="menu-conta" aria-label={`Perfil, ${nome}`} aria-current={dentro("/perfil") ? "page" : undefined}>
+          <Avatar nome={nome} foto={foto} tamanho={40} />
+          <span className="menu-conta-nome"><span>{nome}</span><span className="secundario">Ver perfil</span></span>
+          <Medalha elo={lerElo(xp).elo} tamanho={22} />
         </Link>
       </div>
     </nav>

@@ -5,16 +5,21 @@ import { Botao } from "@/componentes/Botao";
 import { AreaTexto, Campo } from "@/componentes/Campo";
 import { Icone } from "@/componentes/Icones";
 import { useRecado } from "@/componentes/Recados";
-import { anotar, darNota, terminarLivro } from "../../livros-acoes";
+import { anotar, darNota, relerLivro, terminarLivro } from "../../livros-acoes";
 
-export function Terminar({ id }: { id: string }) {
+/** "Já terminei" ou, em livro terminado, "Ler de novo". */
+export function MudarLeitura({ id, terminado }: { id: string; terminado: boolean }) {
   const [ocupado, iniciar] = useTransition();
   const [erro, setErro] = useState<string>();
-  const recado = useRecado(); // o botão some quando o livro termina; o recado fica
-  const terminar = () => iniciar(async () => { const r = await terminarLivro(id); setErro(r.erro); if (r.ok) recado({ texto: r.ok }); });
+  const recado = useRecado();
+  const mudar = () => iniciar(async () => {
+    const r = await (terminado ? relerLivro : terminarLivro)(id);
+    setErro(r.erro);
+    if (r.ok) recado({ texto: r.ok });
+  });
   return (
     <>
-      <Botao variante="contorno" disabled={ocupado} onClick={terminar}>Já terminei</Botao>
+      <Botao variante="contorno" disabled={ocupado} onClick={mudar}>{terminado ? "Ler de novo" : "Já terminei"}</Botao>
       {erro && <p className="aviso" role="alert">{erro}</p>}
     </>
   );

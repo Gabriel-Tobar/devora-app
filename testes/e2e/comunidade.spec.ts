@@ -50,7 +50,7 @@ test("perfil com bio, publicar com livro, curtir, comentar, buscar e excluir", a
   await expect(visto).toBeVisible();
   for (const img of await visto.locator("img").all()) await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   await expect(visto.getByRole("button", { name: "Opções da publicação" })).toHaveCount(0);
-  await expect(visto.getByRole("button", { name: /^Elo Bronze de/ })).toBeVisible();
+  await expect(visto.getByRole("button", { name: /^Elo .+ de/ })).toBeVisible();
   await visto.getByRole("button", { name: /Curtir/ }).click();
   await expect(visto.getByRole("button", { name: "Curtir, 1 curtida", exact: true })).toHaveAttribute("aria-pressed", "true");
   await visto.getByRole("link", { name: /Comentar/ }).click();
@@ -80,6 +80,17 @@ test("perfil com bio, publicar com livro, curtir, comentar, buscar e excluir", a
   await expect(post.getByRole("link", { name: "Comentar, 1 comentário" })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await foto(page, "comunidade");
+
+  // Os números da publicação, só para quem publicou.
+  await opcao(page, post, "Ver desempenho");
+  const janela = page.getByRole("dialog", { name: "Desempenho" }), numero = (n: string) => janela.locator(".desempenho > div", { hasText: n }).locator("dd");
+  await expect(numero("Visualizações")).toHaveText(/^[12]\D/); // a terceira conta roda ao mesmo tempo e também pode ver
+  await expect(numero("Curtidas")).toHaveText(/^1\D/);
+  await expect(numero("Comentários")).toHaveText(/^1\D/);
+  await expect(numero("Aberturas")).toHaveText(/^[1-9]/);
+  await page.waitForTimeout(350);
+  await foto(page, "desempenho");
+  await page.keyboard.press("Escape");
   await opcao(page, post, "Excluir");
   await page.getByRole("button", { name: "Cancelar" }).click();
   await opcao(page, post, "Excluir");

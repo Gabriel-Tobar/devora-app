@@ -3,7 +3,7 @@ import { conta, entrar, foto, minhaConta } from "./apoio";
 
 
 test("sem login, toda tela leva ao login e o menu não aparece", async ({ page }) => {
-  for (const rota of ["/", "/estante", "/adicionar", "/comunidade", "/comunidade?busca=x", "/perfil", "/nova-senha"]) {
+  for (const rota of ["/", "/estante", "/adicionar", "/comunidade", "/comunidade?busca=x", "/classificacao", "/perfil", "/nova-senha"]) {
     await page.goto(rota);
     await expect(page).toHaveURL(/\/login$/);
   }
@@ -41,7 +41,7 @@ test("as duas contas entram e cada uma vê só o seu perfil", async ({ browser }
     const contexto = await browser.newContext();
     const page = await contexto.newPage();
     await entrar(page, l);
-    await page.getByRole("link", { name: "Perfil", exact: true }).click();
+    await page.getByRole("link", { name: test.info().project.name === "laptop" ? /^Perfil, / : "Perfil", exact: true }).click();
     await expect(page.getByLabel("E-mail")).toHaveValue(conta(l).email);
     expect(await page.content()).not.toContain(conta(outra).email);
     await contexto.close();
@@ -54,7 +54,7 @@ test("menu: círculos embaixo, aberto com nomes no laptop", async ({ page }) => 
   await foto(page, "hoje");
   const nav = page.getByRole("navigation", { name: "Principal" });
   const caixas = [];
-  for (const nome of ["Hoje", "Estante", "Adicionar", "Comunidade", "Perfil"]) {
+  for (const nome of ["Hoje", "Estante", "Adicionar", "Comunidade", "Classificação"]) {
     const link = nav.getByRole("link", { name: nome, exact: true });
     const c = (await link.boundingBox())!;
     expect(Math.round(c.height)).toBe(52);
@@ -73,11 +73,28 @@ test("menu: círculos embaixo, aberto com nomes no laptop", async ({ page }) => 
     expect(caixas[0].y).toBeGreaterThan(height - 100);
     expect(caixas[0].x + caixas[4].x + 52).toBeCloseTo(width, -1);
   }
-  for (const [nome, rota] of [["Estante", "/estante"], ["Adicionar", "/adicionar"], ["Comunidade", "/comunidade"], ["Perfil", "/perfil"]]) {
+  for (const [nome, rota] of [["Estante", "/estante"], ["Adicionar", "/adicionar"], ["Comunidade", "/comunidade"], ["Classificação", "/classificacao"]]) {
     await nav.getByRole("link", { name: nome, exact: true }).click();
     await expect(page).toHaveURL(rota);
     await expect(nav.locator('[aria-current="page"]')).toHaveAccessibleName(nome);
   }
+  await expect(page.getByRole("heading", { level: 1, name: "Classificação" })).toBeVisible();
+
+  // O perfil saiu do menu: foto no alto, à direita, ou embaixo de Configurações no laptop.
+  const perfil = page.getByRole("link", { name: vertical ? /^Perfil, / : "Perfil", exact: true });
+  const p = (await perfil.boundingBox())!;
+  if (vertical) {
+    const ajustes = (await nav.getByRole("link", { name: "Configurações" }).boundingBox())!;
+    expect(p.y).toBeGreaterThan(ajustes.y + ajustes.height);
+    expect(p.y + p.height).toBeLessThanOrEqual(height);
+  } else {
+    expect(p.y).toBeLessThan(60);
+    expect(p.x + p.width).toBeGreaterThan(width - 60);
+    expect(p.width).toBeGreaterThanOrEqual(44);
+  }
+  await perfil.click();
+  await expect(page).toHaveURL("/perfil");
+  await expect(perfil).toHaveAttribute("aria-current", "page");
   await expect(page.getByLabel("Nome", { exact: true })).toBeVisible();
   await foto(page, "perfil");
 });

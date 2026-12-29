@@ -3,23 +3,28 @@ import { Suspense } from "react";
 import { Botao } from "@/componentes/Botao";
 import { Carregamento } from "@/componentes/Carregamento";
 import { Icone } from "@/componentes/Icones";
+import { LinkPerfil } from "@/componentes/LinkPerfil";
 import { Logo } from "@/componentes/Logo";
 import { Recados } from "@/componentes/Recados";
 import { SemInternet } from "@/componentes/SemInternet";
 import { Menu } from "@/componentes/Menu";
 import { buscarPerfil } from "@/lib/livros/dados";
+import { entrarHoje } from "./ganhos-acoes";
 
 async function Protegido({ children }: { children: React.ReactNode }) {
-  const { nome, email, foto, xp } = await buscarPerfil();
+  const { id, nome, email, foto, xp, ganho } = await buscarPerfil();
   return (
     <div className="app">
       <main className="conteudo">
-        {/* No laptop, a logo e as configurações já estão no menu lateral. */}
+        {/* No laptop, a logo, as configurações e o perfil já estão no menu lateral. */}
         <div className="topo topo-app so-embaixo">
           <Link href="/" aria-label="Devora, ir para Hoje"><Logo largura={128} /></Link>
-          <Botao href="/configuracoes" variante="icone" aria-label="Configurações"><Icone nome="configuracoes" /></Botao>
+          <div className="topo-conta">
+            <Botao href="/configuracoes" variante="icone" aria-label="Configurações"><Icone nome="configuracoes" /></Botao>
+            <LinkPerfil nome={nome || email} foto={foto} />
+          </div>
         </div>
-        <Recados>{children}</Recados>
+        <Recados conta={{ id, xp, ganho }} aoEntrar={entrarHoje}>{children}</Recados>
       </main>
       <SemInternet />
       <Menu nome={nome || email} foto={foto} xp={xp} />

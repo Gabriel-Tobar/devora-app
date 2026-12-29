@@ -51,6 +51,8 @@ test("mouse: leva o livro para a pasta da tela, desfaz e tira pela bandeja", asy
   await page.getByRole("button", { name: "Desfazer" }).click();
   await expect(page.getByText("saiu da pasta")).toBeVisible();
   await expect(pasta).toContainText("Pasta vazia");
+  await page.getByRole("button", { name: "Fechar aviso" }).click(); // no celular, ele fica por cima da capa
+  await expect(page.locator(".recado")).toHaveCount(0);
 
   await levar(page.locator(".bandeja-pasta", { hasText: "Clássicos" }), "arrastar-2");
   await expect(pasta).toContainText("1 livro");

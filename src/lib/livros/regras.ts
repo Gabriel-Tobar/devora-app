@@ -90,8 +90,8 @@ export function aoMudarStatus(
   antes: Pick<Livro, "status" | "iniciado_em" | "progresso" | "pagina_atual">, depois: StatusLivro, paginas: number | null, agora: string) {
   if (antes.status === depois) return {};
   if (depois === "devorado")
-    return { iniciado_em: antes.iniciado_em ?? agora, concluido_em: agora, progresso: 100, pagina_atual: paginas ?? antes.pagina_atual };
-  // Saiu de Devorado: vai reler, então recomeça.
+    return { iniciado_em: antes.iniciado_em ?? agora, concluido_em: agora, progresso: 100, pagina_atual: paginas ?? antes.pagina_atual, relendo: false };
+  // Saiu de Devorado: recomeça do zero.
   const volta = antes.status === "devorado" ? { concluido_em: null, progresso: 0, pagina_atual: 0, posicao: null } : {};
   if (depois === "devorando") return { ...volta, iniciado_em: antes.status === "devorado" ? agora : antes.iniciado_em ?? agora };
   return volta;

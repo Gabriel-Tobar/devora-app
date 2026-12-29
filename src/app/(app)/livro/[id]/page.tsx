@@ -9,7 +9,7 @@ import { abreNoLeitor, ehUuid, STATUS } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
 import { Confirmar } from "../../Confirmar";
 import { removerTrecho } from "../../livros-acoes";
-import { Anotar, Nota, Terminar } from "./Interacoes";
+import { Anotar, MudarLeitura, Nota } from "./Interacoes";
 
 
 export default async function PaginaLivro({ params }: PageProps<"/livro/[id]">) {
@@ -57,7 +57,7 @@ export default async function PaginaLivro({ params }: PageProps<"/livro/[id]">) 
         <Barra valor={livro.progresso} rotulo="Progresso da leitura" />
         <div className="linha linha-igual">
           {livro.arquivo_path ? (le ? <Botao href={`/livro/${id}/ler`}>{livro.status === "devorando" && livro.posicao ? "Continuar lendo" : "Ler agora"}</Botao> : <Botao disabled>Ler agora</Botao>) : null}
-          {livro.status !== "devorado" && <Terminar id={id} />}
+          <MudarLeitura id={id} terminado={livro.status === "devorado"} />
           <Botao href={`/comunidade?livro=${id}`} variante="contorno">Falar sobre este livro</Botao>
         </div>
         {livro.arquivo_path && !le && <p className="secundario">O leitor ainda não abre {livro.formato?.toUpperCase()}. Seu arquivo está guardado.</p>}

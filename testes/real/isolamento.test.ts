@@ -104,6 +104,6 @@ describe("isolamento no Supabase de verdade", () => {
 
   it("XP: só o banco escreve", async () => {
     expect((await a.from("membros").update({ xp: 9999 }).eq("id", idA)).error?.code).toBe("42501");
-    expect((await a.from("devoracoes").insert({ book_id: livroB, user_id: idA, chave: "x" })).error?.code).toBe("42501");
+    expect((await a.from("ganhos").insert({ user_id: idA, tipo: "dia", chave: "x", pontos: 25 })).error?.code).toBe("42501");
   });
 });

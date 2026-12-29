@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MODELOS } from "@/componentes/Capa";
 import { CATALOGO, enderecoDaCapa } from "@/lib/dicas/catalogo";
+import { DIAS_PARA_RELER } from "@/lib/elos";
 import { aoMudarStatus, ehFixa, ehUuid, FORMATOS, juntarEtiquetas, lerFixas, oQueFalta, STATUS, textoFalta, type CamposLivro, type Formato } from "@/lib/livros/regras";
 import { exigirConta } from "@/lib/supabase/servidor";
 
@@ -199,15 +200,31 @@ export async function removerTrecho(tipo: "grifo" | "anotacao", id: string): Pro
 }
 
 export async function terminarLivro(id: string): Promise<Resposta> {
+  if (!ehUuid(id)) return FALHOU;
   const { supabase } = await exigirConta();
-  const { data: l } = await supabase.from("books").select("*").eq("id", id).maybeSingle();
+  const ganhos = () => supabase.from("ganhos").select("id", { count: "exact", head: true }).eq("alvo", id);
+  const [{ data: l }, antes] = await Promise.all([supabase.from("books").select("*").eq("id", id).maybeSingle(), ganhos()]);
   if (!l) return FALHOU;
   const { error } = await supabase.from("books")
     .update({ status: "devorado", ...aoMudarStatus(l, "devorado", l.paginas, new Date().toISOString()) }).eq("id", id);
   if (error) return FALHOU;
-  const { data: xp } = await supabase.from("devoracoes").select("pontos").eq("book_id", id).maybeSingle();
+  const depois = await ganhos();
   revalidatePath("/", "layout");
-  return { ok: xp && l.status !== "devorado" ? `${l.titulo} devorado! +${xp.pontos} XP` : `${l.titulo} devorado!` };
+  // O XP aparece sozinho no aviso. Aqui só se explica quando ele não vem.
+  return { ok: depois.count !== null && depois.count === antes.count && l.status !== "devorado" ? `${l.titulo} devorado! Ele já deu XP há menos de ${DIAS_PARA_RELER} dias.` : `${l.titulo} devorado!` };
+}
+
+/** Recomeça um livro terminado. O XP da leitura anterior continua. */
+export async function relerLivro(id: string): Promise<Resposta> {
+  if (!ehUuid(id)) return FALHOU;
+  const { supabase } = await exigirConta();
+  const { data: l } = await supabase.from("books").select("*").eq("id", id).eq("status", "devorado").maybeSingle();
+  if (!l) return FALHOU;
+  const { error } = await supabase.from("books")
+    .update({ status: "devorando", ...aoMudarStatus(l, "devorando", l.paginas, new Date().toISOString()), relendo: true }).eq("id", id);
+  if (error) return FALHOU;
+  revalidatePath("/", "layout");
+  return { ok: "Boa releitura! O livro voltou para o começo." };
 }
 
 export async function darNota(id: string, nota: number | null): Promise<Resposta> {

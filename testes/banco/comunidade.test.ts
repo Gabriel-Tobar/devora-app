@@ -37,7 +37,7 @@ describe("comunidade", () => {
     await expect(como(ANA, "delete from membros")).rejects.toThrow(/permission denied/);
   });
 
-  it.each(["membros", "posts", "curtidas", "devoracoes"])("%s: sem login, acesso negado", async (t) => {
+  it.each(["membros", "posts", "curtidas", "ganhos", "vistas"])("%s: sem login, acesso negado", async (t) => {
     await expect(como(null, `select * from ${t}`)).rejects.toThrow(/permission denied/);
   });
   it("feed: sem login, acesso negado", async () => { await expect(como(null, "select * from feed()")).rejects.toThrow(/permission denied/); });
@@ -143,29 +143,111 @@ describe("comunidade", () => {
 });
 
 describe("mordômetro", () => {
-  const xp = async () => (await como<{ xp: number }>(BIA, `select xp from membros where id = '${ANA}'`)).rows[0].xp;
+  const xp = async (quem = ANA) => (await como<{ xp: number }>(BIA, `select xp from membros where id = '${quem}'`)).rows[0].xp;
   const livro = async (titulo: string, status = "devorando") =>
     (await como<{ id: string }>(ANA, `insert into books (titulo, autor, status) values ('${titulo}', 'Autora', '${status}') returning id`)).rows[0].id;
-  const mudar = (l: string, status: string) => como(ANA, `update books set status = '${status}' where id = '${l}'`);
+  const mudar = (l: string, status: string, relendo = false) => como(ANA, `update books set status = '${status}', relendo = ${relendo} where id = '${l}'`);
+  const envelhecer = () => db.exec(`update ganhos set created_at = created_at - interval '8 days' where user_id = '${ANA}' and tipo in ('livro', 'releitura')`);
+  let base = 0;
+  beforeAll(async () => { await db.exec("delete from ganhos"); base = await xp(); });
 
-  it("terminar um livro dá 100 XP, uma vez por título, e todo mundo vê", async () => {
+  it("livro vale 50 XP, uma vez por título, e todo mundo vê", async () => {
     const a = await livro("Água Viva"), repetido = await livro("agua viva "), b = await livro("Iracema", "fila");
-    expect(await xp()).toBe(0);
+    expect(base).toBe(0);
     await mudar(a, "devorado"); await mudar(a, "devorado"); await mudar(repetido, "devorado");
-    expect(await xp()).toBe(100);
+    expect(await xp()).toBe(50);
     await mudar(b, "devorado");
-    expect(await xp()).toBe(200);
-    await mudar(b, "devorando");
     expect(await xp()).toBe(100);
+    await mudar(b, "devorando"); // correção: os pontos saem
+    expect(await xp()).toBe(50);
     await como(ANA, `delete from books where id = '${a}'`);
-    expect(await xp()).toBe(100);
+    expect(await xp()).toBe(50);
+    expect((await como<{ tipo: string }>(ANA, "select tipo from ganhos")).rows).toEqual([{ tipo: "livro" }]);
   });
 
-  it("livro que já entra como lido não dá pontos, e ninguém escreve o próprio XP", async () => {
-    await livro("Já lido", "devorado");
+  it("reler vale 50, no máximo uma vez a cada 7 dias, e não tira os pontos da primeira leitura", async () => {
+    const l = await livro("Vidas Secas");
+    await mudar(l, "devorado");
     expect(await xp()).toBe(100);
+    await mudar(l, "devorando", true);
+    expect(await xp()).toBe(100);
+    await mudar(l, "devorado");
+    expect(await xp()).toBe(100); // cedo demais
+    await mudar(l, "devorando", true); await envelhecer(); await mudar(l, "devorado");
+    expect(await xp()).toBe(150);
+    await mudar(l, "devorando"); // correção: sai só a releitura
+    expect(await xp()).toBe(100);
+    // "Já li" não dá pontos ao entrar, mas reler dá.
+    const lido = await livro("Já lido", "devorado");
+    expect(await xp()).toBe(100);
+    await mudar(lido, "devorando", true); await mudar(lido, "devorado");
+    expect(await xp()).toBe(150);
+    expect((await como<{ n: number }>(ANA, "select count(*)::int n from ganhos where tipo = 'releitura'")).rows[0].n).toBe(1);
+  });
+
+  it("entrar no dia vale 25, uma vez", async () => {
+    const entrar = async (quem: string) => (await como<{ entrar_hoje: number }>(quem, "select entrar_hoje()")).rows[0].entrar_hoje;
+    expect([await entrar(ANA), await entrar(ANA)]).toEqual([25, 0]);
+    expect(await xp()).toBe(175);
+    await db.exec(`update ganhos set chave = '2020-01-01' where tipo = 'dia'`);
+    expect(await entrar(ANA)).toBe(25);
+    await expect(como(null, "select entrar_hoje()")).rejects.toThrow(/permission denied/);
+  });
+
+  it("publicação vale 5, até cinco por dia; comentário, privada e excluída não", async () => {
+    await db.exec("delete from ganhos; delete from posts");
+    const p = await publicar(ANA, "um");
+    expect(await xp()).toBe(5);
+    await publicar(ANA, "resposta", p);
+    expect(await xp()).toBe(5);
+    await como(ANA, `update posts set privado = true where id = '${p}'`);
+    expect(await xp()).toBe(0);
+    await como(ANA, `update posts set privado = false where id = '${p}'`);
+    await como(ANA, `update posts set texto = 'editada' where id = '${p}'`);
+    expect(await xp()).toBe(5);
+    await como(ANA, "insert into posts (texto, privado) values ('só minha', true)");
+    for (let i = 0; i < 6; i++) await publicar(ANA, `mais ${i}`);
+    expect(await xp()).toBe(25);
+    await como(ANA, `delete from posts where id = '${p}'`);
+    expect(await xp()).toBe(20);
+  });
+
+  it("ninguém escreve pontos nem vê os ganhos dos outros", async () => {
     await expect(como(ANA, "update membros set xp = 9999")).rejects.toThrow(/permission denied/);
-    await expect(como(ANA, `insert into devoracoes (user_id, book_id, chave) values ('${ANA}', '${ANA}', 'x')`)).rejects.toThrow(/permission denied/);
-    expect((await como(BIA, "select * from devoracoes")).rows).toEqual([]);
+    await expect(como(ANA, `insert into ganhos (user_id, tipo, chave, pontos) values ('${ANA}', 'dia', 'x', 25)`)).rejects.toThrow(/permission denied/);
+    await expect(como(ANA, "delete from ganhos")).rejects.toThrow(/permission denied/);
+    expect((await como(BIA, "select * from ganhos")).rows).toEqual([]);
+  });
+});
+
+describe("desempenho", () => {
+  type Dados = { pessoas: number; vezes: number; aberturas: number; curtidas: number; comentarios: number; mais_vista: boolean };
+  const dados = async (quem: string, p: string) => (await como<Dados>(quem, `select * from desempenho('${p}')`)).rows;
+  const ver = (quem: string, p: string, abriu = false) => como(quem, `select ver_publicacoes(array['${p}']::uuid[], ${abriu})`);
+
+  it("conta quem viu, quantas vezes e quem abriu, sem contar o autor", async () => {
+    await db.exec("delete from posts");
+    const p = await publicar(ANA, "olhem isso"), outra = await publicar(ANA, "outra");
+    await ver(ANA, p, true); await ver(BIA, p); await ver(BIA, p, true); await ver(TESTE, p);
+    await como(BIA, `insert into curtidas (post_id) values ('${p}')`);
+    await publicar(BIA, "boa", p);
+    expect(await dados(ANA, p)).toEqual([{ pessoas: 1, vezes: 2, aberturas: 1, curtidas: 1, comentarios: 1, mais_vista: true }]);
+    expect(await dados(ANA, outra)).toEqual([{ pessoas: 0, vezes: 0, aberturas: 0, curtidas: 0, comentarios: 0, mais_vista: false }]);
+  });
+
+  it("só quem publicou vê os números, e ninguém vê quem viu", async () => {
+    const p = await publicar(ANA, "minha");
+    expect(await dados(BIA, p)).toEqual([]);
+    await expect(como(ANA, "select * from vistas")).rejects.toThrow(/permission denied/);
+    await expect(como(BIA, `insert into vistas values ('${p}', '${BIA}', 999, 0)`)).rejects.toThrow(/permission denied/);
+    await expect(como(null, `select * from desempenho('${p}')`)).rejects.toThrow(/permission denied/);
+  });
+
+  it("privada não conta visita, e apagar a conta leva tudo junto", async () => {
+    const p = (await como<{ id: string }>(ANA, "insert into posts (texto, privado) values ('segredo', true) returning id")).rows[0].id;
+    await ver(BIA, p);
+    expect((await dados(ANA, p))[0].pessoas).toBe(0);
+    await db.exec(`delete from auth.users where id = '${ANA}'`);
+    expect((await db.query("select 1 from ganhos union all select 1 from posts where user_id = '" + ANA + "' union all select 1 from vistas")).rows).toEqual([]);
   });
 });

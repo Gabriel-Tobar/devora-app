@@ -75,7 +75,7 @@ Antes de instalar, confira a documentação atual, a licença e o estado de manu
 
 ### Menu
 - Celular e tablet: cinco **círculos perfeitos** de 52 px, só com ícone, com espaço entre eles. O ativo fica laranja e um nunca encosta no outro.
-- Ordem: Hoje, Estante, Adicionar, Comunidade, Perfil.
+- Ordem: Hoje, Estante, Adicionar, Comunidade, Classificação. O Perfil não fica no menu: abre pela foto, no alto à direita no celular e no tablet, e embaixo de Configurações no laptop.
 - Celular e tablet: barra branca arredondada, flutuando embaixo. Laptop: barra lateral **aberta**, com a logo no topo, ícone e nome de cada tela e, embaixo, Configurações e a conta.
 - Todo botão só com ícone precisa de `aria-label`.
 - O menu some em Login, Carregamento, Editar e Leitura.
@@ -112,14 +112,14 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 
 **Hoje**
 - Cartão laranja com o livro em leitura: capa, título, página atual, progresso e "Continuar lendo". Sem saudação com o nome da pessoa.
-- Sem livro em leitura: "Qual vai ser o próximo?" com botão para adicionar um livro ou, se houver fila, ir para a estante.
+- Sem livro em leitura: "Qual vai ser o próximo?" com botão para adicionar um livro ou, se houver fila, ir para a estante. O cartão tem uma **estante desenhada** (`src/componentes/Prateleira.tsx`): com fila, até três capas de verdade ficam de frente e abrem ao tocar; sem fila, sobra um lugar vago tracejado.
 - **Painel:** cartão do Mordômetro (elo, XP e quanto falta) ao lado dos números (na estante, devorando, devorados, páginas lidas).
 - **Na comunidade:** até quatro conversas, começando por quem marcou a pessoa ou comentou no que ela publicou.
 - Primeiros passos e últimas anotações. Quem completa os quatro passos não vê mais a lista (`profiles.verificado_em`).
 - Cartão **Próxima mordida** com a dica (seção 7).
 - **Na fila:** capas dos livros com esse status.
 
-**Topo no celular e no tablet.** Logo e engrenagem de Configurações em todas as seções, menos no leitor. **Configurações** tem o cartão **Devora como app** (instalar ou ver como instalar) e termina com os direitos autorais e "Created by Gabriel Tobar".
+**Topo no celular e no tablet.** Logo, engrenagem de Configurações e a foto, que abre o Perfil, em todas as seções, menos no leitor. **Configurações** tem o cartão **Devora como app** (instalar ou ver como instalar) e termina com os direitos autorais e "Created by Gabriel Tobar".
 
 **Estante**
 - Abre mostrando **pastas**, não livros. Cada pasta mostra até três capas, nome e quantidade.
@@ -148,27 +148,40 @@ As duas saem de `public/massa.js`. Os vídeos ficam em `motion/` e são refeitos
 - Listas de escolha usam o componente `Selecao`, nunca a lista do navegador.
 - Dá para mudar tudo, menos o conteúdo do livro.
 
-**Livro.** Capa, dados, progresso, "Ler agora", "Já terminei", nota de 1 a 5, anotações com número da página e botão de três pontinhos para editar.
+**Livro.** Capa, dados, progresso, "Ler agora", "Já terminei" ou "Ler de novo", nota de 1 a 5, anotações com número da página e botão de três pontinhos para editar.
 
 **Comunidade.** "Além de devorar, nós compartilhamos." Publicações de até 500 letras, com curtidas e comentários.
 - Dá para juntar uma imagem, um link, um grifo e um livro: um da estante, a estante toda ou outro livro ou assunto, escrito na hora.
 - **@** marca alguém. O @ sai do nome ao criar a conta e não muda depois.
-- Nos três pontos do que é seu: Editar (texto, livro, imagem e link), Deixar só para mim e Excluir. Vale também para comentários. Uma publicação privada esconde os comentários dela.
+- Nos três pontos do que é seu: Ver desempenho, Editar (texto, livro, imagem e link), Deixar só para mim e Excluir. Vale também para comentários, menos o desempenho.
+- **Desempenho:** visualizações (pessoas diferentes), quantas vezes apareceu na tela, aberturas da conversa, curtidas, comentários e um destaque. Só quem publicou vê, e só os totais: nunca quem viu. As visitas de quem publicou não contam.
+- Uma publicação privada esconde os comentários dela.
 - **Busca** acha pessoas e publicações, sem ligar para acento. Embaixo, **Perfis sugeridos** mostra todo mundo: desliza de lado no celular e no tablet, fica fixo ao lado no computador.
 - Cada perfil tem foto, nome, @, elo, bio e publicações. A bio só é escrita em Perfil. E-mail, estante e arquivos nunca aparecem.
 
-**Mordômetro.** Cada livro terminado vale **100 XP**. A etiqueta com o elo aparece nas publicações, nos perfis, no Perfil e em Hoje, e muda de cor com o elo. Tocar nela abre, na mesma tela, o progresso, como ganhar pontos e todos os elos.
+**Mordômetro.** A etiqueta com o elo aparece nas publicações, nos perfis, no Perfil e em Hoje, e muda de cor com o elo. Tocar nela abre, na mesma tela, o progresso, como ganhar pontos, todos os elos, o botão "Ver classificação" e o de ligar e desligar o som.
+
+| O que dá XP | XP | Limite |
+|---|---|---|
+| Devorar um livro | 50 | "Já li" em uma dica não conta |
+| Reler um livro | 50 | pelo botão "Ler de novo"; o mesmo título e autor volta a contar depois de 7 dias |
+| Entrar na Devora | 25 | uma vez por dia (São Paulo), só de abrir |
+| Publicar na comunidade | 5 | até 5 por dia; comentário, publicação privada ou excluída não contam |
 
 | Elo | XP | Livros |
 |---|---|---|
 | Bronze | 0 | 0 |
-| Prata | 100 | 1 |
-| Ouro | 300 | 3 |
-| Platina | 600 | 6 |
-| Diamante | 1000 | 10 |
-| Devorador | 1500 | 15 |
+| Prata | 100 | 2 |
+| Ouro | 300 | 6 |
+| Platina | 600 | 12 |
+| Diamante | 1000 | 20 |
+| Devorador | 1500 | 30 |
 
-O mesmo título e autor conta uma vez. "Já li" em uma dica não dá pontos. Tirar o livro de Devorado tira os pontos dele; excluir o livro, não. Quem conta é o banco (`devoracoes`), nunca a tela. Nomes, valores e cores ficam em `src/lib/elos.ts`.
+Tirar o livro de Devorado sem ser por "Ler de novo" tira os pontos daquela leitura; excluir o livro, não. Quem conta é o banco (`ganhos`), nunca a tela. Nomes, valores e cores ficam em `src/lib/elos.ts`.
+
+**Classificação.** Todo mundo da Devora por XP, público para quem tem conta. Duas abas: **Geral** e o **elo da pessoa**. No alto, o lugar dela nas duas; depois, pódio e lista, cada linha abre o perfil. Quem empata divide o lugar. Atualiza ao recarregar ou no botão de atualizar.
+
+**Avisos.** Aparecem no canto de baixo, à direita, nunca no meio (`src/componentes/Recados.tsx`). XP novo ganha um cartão próprio, em que a medalha é mordida e a barra anda; tocar nele abre o Mordômetro. Subir de elo tem animação e som maiores. O som é feito na hora pelo navegador (`src/lib/som.ts`), sem arquivo, e só sai depois do primeiro toque na página, por regra dos navegadores.
 
 **Grifos e anotações.** Ficam na página de cada livro, com Remover (pede confirmação; ao remover um grifo, as anotações dele continuam) e Compartilhar, que leva o grifo para a Comunidade.
 
@@ -231,11 +244,12 @@ Todas as tabelas com `id`, `user_id` e `created_at`, salvo indicação.
 |---|---|
 | `profiles` | `id` (igual ao de `auth.users`), nome, foto_path, preferencias_leitor (jsonb), pastas_fixas (jsonb), verificado_em, bio |
 | `membros` | o que os outros veem do perfil (nome, bio, foto_path, arroba, xp), escrito só por gatilho. `oculto` tira a pessoa da comunidade |
-| `devoracoes` | um registro de 100 pontos por livro terminado (user_id, book_id, chave com título e autor). Só o gatilho escreve |
+| `ganhos` | uma linha por ganho de XP (user_id, tipo `livro`, `releitura`, `dia` ou `post`, chave, alvo, pontos). Só o banco escreve; `membros.xp` é a soma |
+| `vistas` | quem viu cada publicação, para contar o desempenho. Ninguém lê direto: `desempenho()` devolve só os totais, e só para quem publicou |
 | `posts` | texto, trecho, cópia de título, autor e capa do livro, imagem_path, link, privado, editado_em, resposta_a |
 | `curtidas` | post_id, user_id |
 | `folders` | nome |
-| `books` | folder_id (nulo), titulo, autor, genero, paginas (nulo), status, pagina_atual, posicao, progresso (0 a 100), nota (1 a 5, nulo), etiquetas (text[]), capa_path, capa_modelo, arquivo_path (nulo), formato, iniciado_em, concluido_em, apagado_em |
+| `books` | folder_id (nulo), titulo, autor, genero, paginas (nulo), status, pagina_atual, posicao, progresso (0 a 100), nota (1 a 5, nulo), etiquetas (text[]), capa_path, capa_modelo, arquivo_path (nulo), formato, iniciado_em, concluido_em, relendo, apagado_em |
 | `highlights` | book_id, texto, cor, posicao, pagina |
 | `notes` | book_id, highlight_id (nulo), texto, pagina |
 | `recommendations` | titulo, autor, motivo, capa_url, google_books_id, resposta (`quero`, `ja_li`, `nao_curti` ou nulo), respondida_em |

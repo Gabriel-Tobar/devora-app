@@ -14,7 +14,7 @@ export async function entrar(page: Page, l: Letra) {
   await page.getByLabel("E-mail").fill(conta(l).email);
   await page.getByLabel("Senha", { exact: true }).fill(conta(l).senha);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/", { timeout: 25_000 }); // com as três baterias juntas, o login do Supabase às vezes demora
   await expect(page.getByRole("heading", { name: "Na fila" })).toBeVisible();
 }
 
@@ -89,7 +89,9 @@ export async function quemE(l: Letra) {
 
 export async function limpar() {
   const { c, id } = await (banco ??= entrarNoBanco());
-  // Sair de Devorado antes de apagar devolve o XP: a conta de teste volta ao Bronze.
+  // A visita do dia já fica contada: o XP não muda no meio de um teste.
+  await c.rpc("entrar_hoje");
+  // Sair de Devorado antes de apagar devolve o XP do livro.
   await c.from("books").update({ status: "fila" }).eq("user_id", id).eq("status", "devorado");
   await Promise.all([c.from("books").delete().eq("user_id", id), c.from("folders").delete().eq("user_id", id), c.from("recommendations").delete().eq("user_id", id),
     c.from("posts").delete().eq("user_id", id).is("resposta_a", null), // respostas e curtidas saem com a publicação de quem recebeu

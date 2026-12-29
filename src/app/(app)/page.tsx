@@ -3,6 +3,7 @@ import { Barra } from "@/componentes/Barra";
 import { Botao } from "@/componentes/Botao";
 import { Capa } from "@/componentes/Capa";
 import { CartaoElo } from "@/componentes/Elo";
+import { Prateleira } from "@/componentes/Prateleira";
 import { lerFeedSePuder } from "@/lib/comunidade/dados";
 import { CATALOGO, DICAS_DE_LEITURA } from "@/lib/dicas/catalogo";
 import { escolherIndicacao, hojeEmSaoPaulo, sorte } from "@/lib/dicas/escolha";
@@ -62,13 +63,16 @@ export default async function PaginaHoje() {
         </section>
       ) : (
         <section className="cartao cartao-laranja proximo">
-          <div>
-            <h2 className="titulo-grande">Qual vai ser o próximo?</h2>
-            <p>{fila.length ? "Escolha um livro da fila e comece a devorar." : "Adicione um livro e ele aparece aqui, com a página em que você parou."}</p>
+          <div className="proximo-texto">
+            <div>
+              <h2 className="titulo-grande">Qual vai ser o próximo?</h2>
+              <p>{fila.length ? "Escolha um livro da fila e comece a devorar." : "Adicione um livro e ele aparece aqui, com a página em que você parou."}</p>
+            </div>
+            <div className="linha">
+              <Botao href={fila.length ? "/estante" : "/adicionar"} variante="claro">{fila.length ? "Ir para a estante" : "Adicionar livro"}</Botao>
+            </div>
           </div>
-          <div className="linha">
-            <Botao href={fila.length ? "/estante" : "/adicionar"} variante="claro">{fila.length ? "Ir para a estante" : "Adicionar livro"}</Botao>
-          </div>
+          <Prateleira fila={fila} />
         </section>
       )}
 

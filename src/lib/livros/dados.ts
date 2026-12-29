@@ -84,12 +84,13 @@ export async function buscarLivro(id: string) {
 
 export const buscarPerfil = cache(async () => {
   const { supabase, id, email } = await exigirConta();
-  const [{ data, error }, membro] = await Promise.all([
+  const [{ data, error }, membro, ganho] = await Promise.all([
     supabase.from("profiles").select("nome, bio, foto_path, preferencias_leitor, pastas_fixas, verificado_em").eq("id", id).single(),
-    supabase.from("membros").select("xp, arroba").eq("id", id).single()]);
+    supabase.from("membros").select("xp, arroba").eq("id", id).single(),
+    supabase.from("ganhos").select("id, tipo").order("created_at", { ascending: false }).limit(1).maybeSingle()]);
   if (error || membro.error) throw new Error("Não foi possível carregar o perfil.");
   const foto = data.foto_path ? (await assinar("fotos", [data.foto_path])).get(data.foto_path) ?? null : null;
-  return { id, email, nome: data.nome, bio: data.bio, foto, preferencias: data.preferencias_leitor, fixas: lerFixas(data.pastas_fixas), comecou: Boolean(data.verificado_em), xp: membro.data.xp, arroba: membro.data.arroba };
+  return { id, email, nome: data.nome, bio: data.bio, foto, preferencias: data.preferencias_leitor, fixas: lerFixas(data.pastas_fixas), comecou: Boolean(data.verificado_em), xp: membro.data.xp, arroba: membro.data.arroba, ganho: ganho.data };
 });
 
 /** Primeiros passos. Quem completa os quatro não vê mais a lista, mesmo que depois apague um livro. */
