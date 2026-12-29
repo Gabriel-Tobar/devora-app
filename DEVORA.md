@@ -1,0 +1,261 @@
+# Devora: briefing do sistema
+
+Documento para o Claude Code construir o app. Leia inteiro antes de começar. As imagens da pasta `telas/` são a referência de visual e de textos. A lista está na seção 12.
+
+## 1. O que é
+
+App web particular para organizar e ler livros. Cada pessoa envia os próprios arquivos, organiza em pastas, lê dentro do app, grifa, anota e recebe uma dica de leitura por dia.
+
+- **Usuários:** duas pessoas, Gabriel e a irmã. Cada uma com login, estante, progresso, grifos e dicas próprios.
+- **Aparelhos:** celular, tablet e laptop, instalável como PWA.
+- **Idioma:** português do Brasil.
+
+**Não é:** loja, catálogo ou rede social. O app não busca, não oferece e não indica onde baixar livros. Arquivos nunca são compartilhados entre contas. Livro com DRM não abre, e o app não tenta remover a proteção.
+
+## 2. Decisões em aberto
+
+Use o padrão da tabela e siga em frente. Deixe fácil de trocar.
+
+| Tema | Padrão por enquanto |
+|---|---|
+| Quarta aba do menu | **Trechos** (grifos e anotações de todos os livros). A alternativa é **Ritmo**: páginas por dia e livros por mês |
+| Fonte da interface | **Poppins**, a confirmar |
+| Logo | Provisória, a que aparece nas imagens (forma na seção 4). Gabriel vai enviar a final. Isolar em um componente `Logo` |
+| Aparelhos para notificação | Não informado. Preparar para iPhone e Android |
+| Horário da dica diária | 9h, fuso `America/Sao_Paulo` |
+
+## 3. Stack
+
+- **Next.js** (App Router) com **TypeScript**
+- **Supabase:** Postgres, Auth e Storage
+- **Vercel:** deploy e tarefa agendada
+- **Leitor:** avaliar `foliate-js` para EPUB, MOBI, AZW3, FB2 e CBZ, e `pdf.js` para PDF. TXT com leitor próprio
+- **Dicas:** um modelo de IA para sugerir e a Google Books API para conferir se o livro existe, com Open Library como reserva
+- **Notificações:** Web Push com service worker
+
+Antes de instalar, confira a documentação atual, a licença e o estado de manutenção de cada biblioteca. Confira também os limites de Storage e de tarefas agendadas do plano em uso.
+
+## 4. Visual
+
+### Cores: somente estas
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--o` | `#FF5A1F` | Laranja, cor principal |
+| `--k` | `#141414` | Preto, texto e blocos escuros |
+| `--w` | `#F6F5F2` | Off-white, fundo do app |
+| branco | `#FFFFFF` | Cartões e menu |
+| `--s` | `#5E5B57` | Texto secundário |
+| `--l` | `#DEDBD5` | Linhas, trilhos e botão desativado |
+
+- Texto sobre laranja é sempre **preto**. Branco sobre laranja não tem contraste suficiente.
+- As únicas outras cores do app vêm das capas dos livros e das cores que a pessoa escolher no leitor.
+- Grifos: `#FF9A6E`, `#FFD9C7` e `#D2CEC7`.
+
+### Tipografia
+- **Poppins** na interface: 600 em títulos, 500 e 400 no resto.
+- **Literata** no texto dos livros e nos trechos.
+
+### Botões
+- Formato de pílula, altura mínima de 48 px (44 px nos secundários).
+- **Ao passar o mouse, tocar ou ficar ativo, o botão enche de cor de baixo para cima**, de forma suave (cerca de 0,6 s). Código de referência:
+
+```css
+.bt { position: relative; isolation: isolate; overflow: hidden; min-height: 48px; padding: 0 22px; border-radius: 24px;
+  font-weight: 600; background: var(--b); color: var(--c); transition: color .45s ease, transform .25s ease; }
+.bt::before { content: ""; position: absolute; z-index: -1; left: -10%; right: -10%; top: 0; height: 150%;
+  border-radius: 50% 50% 0 0 / 18% 18% 0 0; background: var(--f); transform: translateY(102%);
+  transition: transform .6s cubic-bezier(.3, .7, .2, 1); }
+.bt:active, .bt[aria-current="page"], .bt[aria-pressed="true"] { color: var(--h); }
+.bt:active::before, .bt[aria-current="page"]::before, .bt[aria-pressed="true"]::before { transform: translateY(-12%); }
+.bt:active { transform: scale(.97); }
+@media (hover: hover) { .bt:hover { color: var(--h); } .bt:hover::before { transform: translateY(-12%); } }
+```
+
+| Variante | Fundo | Texto | Enche de | Texto cheio |
+|---|---|---|---|---|
+| Principal | laranja | preto | preto | branco |
+| Escuro | preto | branco | laranja | preto |
+| Contorno | transparente, borda preta | preto | laranja | preto |
+| Contorno no preto | transparente, borda branca | branco | laranja | preto |
+| Ícone redondo | branco | preto | laranja | preto |
+
+- A cor de preenchimento nunca pode ser igual à do fundo atrás do botão. Em cartão laranja, o botão preto enche de branco.
+- Respeitar `prefers-reduced-motion`.
+
+### Menu
+- Cinco **círculos perfeitos** de 52 px, só com ícone, com espaço entre eles. O ativo fica laranja e um nunca encosta no outro.
+- Ordem: Hoje, Estante, Adicionar, Trechos, Perfil.
+- Celular e tablet: barra branca arredondada, flutuando embaixo. Laptop: barra vertical na lateral esquerda.
+- Todo botão só com ícone precisa de `aria-label`.
+- O menu some em Login, Carregamento, Editar e Leitura.
+
+### Mordida
+A mordida é a marca do app. Aparece na **logo, no login, no carregamento e na ponta da barra de progresso**. **Nunca nas capas dos livros.**
+
+Forma provisória da logo, um livro com duas mordidas no canto:
+
+```svg
+<svg viewBox="0 0 42 49"><path fill="#FF5A1F" d="M7 2H24A5.5 5.5 0 0 0 31 10A5.5 5.5 0 0 0 40 17V42a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Z"/></svg>
+```
+
+### Cor da capa conforme a leitura
+Na estante, nas pastas e na fila, a capa tem duas camadas: uma cinza e outra colorida por cima, recortada de baixo para cima na porcentagem lida: `clip-path: inset(calc(100% - var(--lido)) 0 0 0)`.
+
+- Na fila: toda cinza
+- Devorando: a cor sobe conforme o progresso
+- Devorado: capa normal, toda colorida
+
+Na tela Hoje (livro atual e dica) e nos detalhes do livro, a capa aparece sempre normal.
+
+## 5. Telas
+
+**Login.** Fundo laranja com a forma mordida em preto. E-mail, senha, Entrar e "Esqueci a senha". Sem cadastro público.
+
+**Carregamento.** Logo animada e barra enchendo. Na versão real, dura só o tempo de carregar os dados, sem espera artificial.
+
+**Hoje**
+- Cartão laranja com o livro em leitura: capa, título, página atual, progresso e "Continuar lendo". Sem saudação com o nome da pessoa.
+- Sem livro em leitura: "Qual vai ser o próximo?" com botão para a estante.
+- Cartão preto **Próxima mordida** com a dica (seção 7).
+- **Na fila:** capas dos livros com esse status.
+
+**Estante**
+- Abre mostrando **pastas**, não livros. Cada pasta mostra até três capas, nome e quantidade.
+- Pastas fixas: **Todos os livros** (os que têm arquivo) e **Quero ler** (os que ainda não têm).
+- "Nova pasta" pede o nome e, ao criar, **já entra na pasta**.
+- Pasta vazia mostra um aviso e o botão Adicionar livro.
+
+**Dentro da pasta.** Capas em grade, com o status embaixo, e um botão + que já adiciona naquela pasta.
+
+**Adicionar**
+- Entrada **somente por arquivo**. Não há opção de link.
+- Formatos: EPUB, PDF, MOBI, AZW3, FB2, CBZ e TXT.
+- Passo a passo separado para celular ou tablet e para computador.
+- Depois de escolher o arquivo, vai **direto para Conferir livro**.
+
+**Conferir livro / Editar livro**
+- Capa, título, autor, gênero e páginas já vêm preenchidos com o que houver no arquivo.
+- **Salvar só libera com capa, título, autor, gênero e número de páginas maior que zero.** Mostrar o que falta, por exemplo: "Falta: autor, gênero."
+- Status e pasta têm valor padrão. **Etiquetas são opcionais.** Cor de capa também: uma das três capas prontas serve quando não há imagem.
+- Dá para mudar tudo, menos o conteúdo do livro.
+
+**Livro.** Capa, dados, progresso, "Ler agora", "Já terminei", nota de 1 a 5, anotações com número da página e botão de três pontinhos para editar.
+
+**Trechos.** Grifos e anotações de todos os livros, com filtro Tudo, Grifos e Anotações. Tocar em um deles abre o livro.
+
+**Perfil.** Só foto, nome, e-mail e "Sair da conta". Sem telefone e sem troca de senha.
+
+## 6. Leitura
+
+- **Tocar na página** esconde tudo e deixa só o texto. Tocar de novo traz a barra de cima e a de baixo.
+- Em cima: voltar, título, lápis e três pontinhos. Embaixo: só a barra de progresso e a página.
+- **Arrastar para a esquerda** avança a página. **Para a direita**, volta. A página acompanha o dedo. No laptop, há também setas nas laterais.
+- **Segurar uma frase** abre o painel de grifo, com três cores, Anotar e Tirar grifo. Na versão real, permitir também ajustar a seleção.
+- **Três pontinhos:** tamanho do texto, cor do fundo e cor da letra, com opções prontas e cor livre. Guardar a preferência por pessoa.
+- **Lápis:** anotação rápida, que vai para as anotações do livro com a página atual.
+- Funciona em pé e deitado. Com a tela deitada, o texto usa duas colunas.
+- Toque, arrasto e toque longo não podem se confundir. Valores já testados: 8 px de movimento cancela o toque longo, 60 px vira a página e o toque longo dispara em 450 ms.
+
+**Limites por formato**
+- PDF: cor da letra e tamanho do texto não mudam, só o zoom. Grifo só quando há texto selecionável, não em página escaneada.
+- CBZ: as páginas são imagens, então não há grifo nem ajuste de letra. Anotação funciona.
+- Nesses casos, esconder os controles que não se aplicam.
+
+**Progresso.** Guardar a posição exata, não só a página, porque em EPUB a página muda com o tamanho da letra. Usar CFI ou equivalente em EPUB e o número da página em PDF e CBZ. Ao abrir um livro da fila, o status muda para Devorando. Só "Já terminei" ou a edição do status marca como Devorado.
+
+## 7. Próxima mordida (dica diária)
+
+- Uma dica por dia, **todos os dias**, mesmo com um livro em andamento. Chega por notificação e aparece na tela Hoje.
+- Baseada no que a pessoa está lendo, no que terminou, nas notas e nas respostas anteriores.
+- Os três botões **sempre passam para a próxima dica**:
+
+| Botão | Efeito |
+|---|---|
+| Quero ler | Cria o livro sem arquivo, com status Na fila. Aparece em Quero ler e na fila |
+| Já li | Cria o livro como Devorado, com a capa toda colorida |
+| Não curti | Descarta e mostra outra dica no mesmo assunto |
+
+- Mostrar título, autor, capa e uma frase com o motivo.
+- Conferir cada sugestão na Google Books antes de mostrar. Nunca sugerir livro inexistente, já descartado ou que já está na estante.
+- Gerar as dicas em lote no servidor, para o botão responder na hora e não chamar a IA a cada toque.
+- A dica nunca traz link para baixar.
+
+Um livro criado por dica não tem arquivo, então pode ser salvo sem número de páginas. Na tela dele, trocar "Ler agora" por "Adicionar arquivo", que completa o **mesmo** registro em vez de criar outro.
+
+## 8. Banco de dados
+
+Todas as tabelas com `id`, `user_id` e `created_at`, salvo indicação.
+
+| Tabela | Campos |
+|---|---|
+| `profiles` | `id` (igual ao de `auth.users`), nome, foto_path, preferencias_leitor (jsonb) |
+| `folders` | nome |
+| `books` | folder_id (nulo), titulo, autor, genero, paginas (nulo), status, pagina_atual, posicao, progresso (0 a 100), nota (1 a 5, nulo), etiquetas (text[]), capa_path, capa_modelo, arquivo_path (nulo), formato, iniciado_em, concluido_em |
+| `highlights` | book_id, texto, cor, posicao, pagina |
+| `notes` | book_id, highlight_id (nulo), texto, pagina |
+| `recommendations` | titulo, autor, motivo, capa_url, google_books_id, resposta (`quero`, `ja_li`, `nao_curti` ou nulo), respondida_em |
+| `push_subscriptions` | endpoint (único), chaves |
+
+- `status`: `fila`, `devorando`, `devorado`, `larguei`.
+- "Todos os livros" e "Quero ler" são filtros por `arquivo_path`, não linhas em `folders`.
+- Apagar uma pasta não apaga os livros: `folder_id` vira nulo.
+- Apagar um livro apaga grifos, anotações e os arquivos no Storage. Pedir confirmação.
+
+## 9. Segurança
+
+- **RLS ligada em todas as tabelas**, com leitura e escrita só quando `user_id = auth.uid()`. Conferir também que `folder_id` e `book_id` são da mesma pessoa.
+- Buckets **privados** para livros, capas e fotos, com caminho `{user_id}/...` e política pelo primeiro trecho do caminho. Acesso por URL assinada de curta duração.
+- Cadastro público **desligado** no Supabase. Gabriel cria as duas contas no painel.
+- Chave de serviço, chave da IA e chave privada de push só no servidor, nunca no código nem no navegador.
+- EPUB é conteúdo não confiável: bloquear scripts e recursos externos dentro do livro.
+- Validar tipo e tamanho do arquivo. Enviar direto do navegador para o Storage, sem passar pela função da Vercel.
+- Proteger a rota da tarefa agendada com segredo.
+
+## 10. Notificações
+
+- Pedir permissão só depois de um toque da pessoa, nunca ao abrir o app.
+- No iPhone e no iPad, só funciona com o app instalado na tela de início. Explicar isso na própria tela.
+- Tocar na notificação abre a tela Hoje.
+- Remover inscrições expiradas.
+
+## 11. Ordem de construção
+
+Faça uma etapa por vez. Ao terminar cada uma, rode os testes, mostre o resultado e espere o ok.
+
+1. **Base:** projeto, tokens, componentes (`Botao`, `Capa`, `Barra`, `Menu`, `Logo`), banco com RLS, login e carregamento. *Pronto quando* as duas contas entram e uma não enxerga nada da outra.
+2. **Estante:** pastas, adicionar arquivo, leitura dos dados do EPUB e do PDF, conferir, editar e tela do livro. *Pronto quando* um EPUB entra com capa, título e autor, e Salvar bloqueia com campo faltando.
+3. **Leitor EPUB e PDF:** gestos, modo limpo, ajustes e progresso salvo. *Pronto quando* a pessoa para no celular e continua no laptop no mesmo ponto.
+4. **Grifos, anotações e Trechos.** *Pronto quando* o grifo continua no lugar certo depois de mudar o tamanho da letra.
+5. **Outros formatos:** MOBI, AZW3, FB2, CBZ e TXT.
+6. **Dicas diárias e notificações.** *Pronto quando* os três botões funcionam como na seção 7 e a notificação chega no horário.
+7. **PWA e acabamento:** instalação, estados de erro, acessibilidade e teste em celular, tablet e laptop.
+
+**Testes que não podem faltar:** isolamento entre as duas contas, validação do formulário, leitura de EPUB, conta do progresso e efeito dos três botões da dica.
+
+## 12. Imagens de referência (pasta `telas/`)
+
+| Imagem | O que mostra |
+|---|---|
+| `01-login`, `19-laptop-login` | Login no celular e no laptop |
+| `02-carregamento` | Carregamento |
+| `03-hoje`, `20-laptop-hoje` | Tela Hoje no celular e no laptop |
+| `04-estante-pastas`, `18-tablet-estante`, `21-laptop-estante` | Estante em pastas, nos três tamanhos |
+| `05-estante-nova-pasta` | Criar pasta |
+| `06-dentro-da-pasta` | Livros com a cor subindo conforme a leitura |
+| `07-adicionar` | Adicionar por arquivo |
+| `08-conferir-livro` | Conferir ou editar, com Salvar bloqueado porque falta o autor |
+| `09-livro` | Detalhes do livro |
+| `10-leitura` | Leitura com as barras visíveis |
+| `11-leitura-limpa` | Leitura depois de um toque, só com o texto |
+| `12-leitura-ajustes` | Painel dos três pontinhos |
+| `13-leitura-grifar` | Painel ao segurar uma frase |
+| `14-leitura-anotacao` | Painel do lápis |
+| `15-leitura-deitado`, `22-laptop-leitura` | Leitura em duas colunas |
+| `16-trechos` | Grifos e anotações de todos os livros |
+| `17-perfil` | Perfil |
+
+- As imagens estão no dobro da resolução. Celular: 390 px de largura (deitado, 844 x 390). Tablet: 820 x 1180. Laptop: 1440 x 900.
+- `03`, `07`, `08`, `09` e `16` estão mais altas que a tela real, para mostrar o conteúdo que aparece ao rolar.
+- Os livros e as anotações são exemplos. Não levar para o banco real.
+- Se uma imagem e este documento divergirem, vale este documento.
