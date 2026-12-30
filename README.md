@@ -29,9 +29,9 @@ converse com outros leitores e suba de elo a cada livro devorado. 🧡
 
 <div align="center">
 
-<a href="docs/devora-tour.mp4"><img src="docs/previa.webp" alt="Prévia do vídeo de apresentação da Devora" width="720"></a>
+<img src="docs/previa.webp" alt="Prévia do vídeo de apresentação da Devora" width="720">
 
-**▶️ [Assistir ao vídeo com som](docs/devora-tour.mp4)**
+**🔊 [Baixar o vídeo com som](docs/devora-tour.mp4?raw=true)** (7 MB) · **🚀 [Abrir o app](https://devora-app-three.vercel.app)**
 
 </div>
 
